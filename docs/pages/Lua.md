@@ -4902,6 +4902,14 @@ resetTokenGuard()
 
 Reset the UI input token guard.
 
+### `resetVersusStats` (nightly build only)
+
+```lua
+resetVersusStats()
+```
+
+Clear the wins, win streaks and match count shown on the versus results.
+
 ### `resolveCharDef` (nightly build only)
 
 ```lua
