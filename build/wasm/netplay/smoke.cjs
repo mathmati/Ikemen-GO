@@ -73,11 +73,40 @@ async function open(url, index) {
 	await page.goto(url);
 }
 
-async function connect() {
-	const [host, guest] = pages;
+async function hostRoom() {
+	const [host] = pages;
 	await host.getByRole("button", {name: "Host match"}).click();
 	await host.waitForFunction(() => document.querySelector("output")?.textContent);
-	await guest.getByLabel("Room code").fill(await host.locator("output").textContent());
+	return host.locator("output").textContent();
+}
+
+async function checkMismatch(file) {
+	const [, guest] = pages;
+	const offers = [];
+	const observeRequest = r => {
+		if (new URL(r.url()).pathname === "/offer/post") offers.push(r.url());
+	};
+	guest.on("request", observeRequest);
+	await guest.locator("#host-match").waitFor();
+	await Promise.all([guest.waitForEvent("domcontentloaded"), guest.locator('input[type="file"]').setInputFiles(file)]);
+	await guest.locator("#host-match").waitFor();
+	const code = await hostRoom();
+	await guest.getByLabel("Room code").fill(code);
+	await guest.getByRole("button", {name: "Join match"}).click();
+	await guest.waitForFunction(() => document.querySelector("#error").textContent || capture.last >= 0);
+	assert.match(await guest.locator("#error").textContent(), /No room found for these game files/);
+	assert.equal(await guest.evaluate(() => capture.last), -1);
+	assert.equal(offers.length, 0);
+	guest.off("request", observeRequest);
+	await Promise.all([guest.waitForEvent("domcontentloaded"), guest.locator("#loader-reset").click()]);
+	await guest.locator("#host-match").waitFor();
+	console.log("Mismatched game rejected before WebRTC offer, restored stock game");
+	return code;
+}
+
+async function connect(code) {
+	const [, guest] = pages;
+	await guest.getByLabel("Room code").fill(code || await hostRoom());
 	await guest.getByRole("button", {name: "Join match"}).click();
 	await Promise.all(pages.map(async page => {
 		await page.waitForFunction(() => capture.last > 80 || document.querySelector("#error").textContent);
@@ -111,8 +140,8 @@ async function lobby() {
 	await Promise.all(pages.map(page => page.locator("#host-match").waitFor()));
 }
 
-async function match(lag) {
-	await connect();
+async function match(lag, code) {
+	await connect(code);
 	const [p1, p2] = pages;
 	const tick = n => Promise.all(pages.map(p => p.waitForFunction(f => capture.last >= f, n)));
 	await tick(300);
@@ -157,7 +186,8 @@ async function main() {
 		const url = (await once(server.stdout, "data"))[0].toString().trim();
 		assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
 		for (let i = 0; i < 2; i++) await open(url, i);
-		await match(true);
+		const code = process.argv[3] ? await checkMismatch(process.argv[3]) : undefined;
+		await match(true, code);
 		await lobby();
 		await connect();
 		await pages[1].getByRole("button", {name: "Leave match"}).click();

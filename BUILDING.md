@@ -348,6 +348,13 @@ Quick VS script and rollback enabled. Use **Host match** in one browser and
 enter the room code in the other. Both sides use player-one controls.
 **Return to lobby** reloads the page for a fresh room.
 
+The six-letter room code only works with the same mounted game files.
+The lobby uses file paths, sizes and ZIP checksums, including any installed
+game overlay. It ignores the save directory. If a room cannot be found,
+check the code and use **Reset to default game** on both sides or load the
+same game files. This check covers accidental content differences. It
+does not authenticate a peer or compare engine binaries.
+
 This helper serves the local test package and the GGPO signaling handler.
 It has no authentication or relay service. Keep it on loopback with trusted
 players. The ordinary Web build does not need this server.
@@ -357,6 +364,10 @@ repository root with `playwright-core` and its Chromium browser installed
 (tested with Playwright 1.58.2). The test starts its own loopback server,
 delays input during a match, compares both players' checksums and results,
 then checks that both players can leave and play again in a new room.
+To include the mismatch check, run
+`node build/wasm/netplay/smoke.cjs bin/Ikemen_GO-WebRTC /path/to/changed.zip`.
+Use a trusted ZIP that changes a game file, such as a character's starting
+life. The test restores the default files and joins the original room.
 
 ---
 
