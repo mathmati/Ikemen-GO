@@ -1701,7 +1701,7 @@ func loadglTFModel(filepath string) (*Model, error) {
 		sys.mainThreadTask <- func() {
 			tex, err := gfx.newDataTexture(6, int32(len(skin.joints)))
 			if err != nil {
-				LogMessage("[VRAM] failed to create skin texture: " + err.Error() + "\n")
+				LogMessage("[VRAM] failed to create skin texture: %v\n", err)
 				return
 			}
 			skin.texture.tex = tex

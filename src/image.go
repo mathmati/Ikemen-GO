@@ -2833,7 +2833,7 @@ func (s *Sff) cachedActPalette(slot int, filename string, dirs []string) []uint3
 	path := SearchFile(filename, dirs)
 	pal, err := readActPalette(path)
 	if err != nil {
-		LogMessage("Error reading " + path)
+		LogMessage("Error reading %s", path)
 	}
 	if s.actPaletteData == nil {
 		s.actPaletteData = make(map[int][]uint32)
