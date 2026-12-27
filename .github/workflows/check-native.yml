@@ -1,0 +1,204 @@
+name: Check native builds
+on:
+  push:
+    branches: [web-option-native-checks]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'mathmati/Ikemen-GO'
+    name: Compile ${{ matrix.cfg.runner_os }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        cfg:
+          - runner_os: windows
+            os: windows-2022
+            goos: windows
+            goarch: amd64
+            bin: Ikemen_GO.exe
+            build_target: Win64
+          - runner_os: linux
+            os: ubuntu-24.04
+            goos: linux
+            goarch: amd64
+            bin: Ikemen_GO_Linux
+            build_target: Linux
+          - runner_os: macos
+            os: macos-15
+            goos: darwin
+            goarch: arm64 # amd64
+            bin: Ikemen_GO_MacOSARM # Ikemen_GO_MacOS
+            # Minimum macOS for the binary. Go 1.27 needs 13+, arm64 needs 11+.
+            macos_min: '13.0'
+            build_target: MacOSARM # MacOS
+          - runner_os: android
+            os: ubuntu-24.04
+            goos: android
+            goarch: arm64
+            bin: ikemen-go.apk
+            build_target: Android
+          - runner_os: ios
+            # The ikemen-ios Xcode project needs Xcode 26 (default on macos-26).
+            os: macos-26
+            goos: ios
+            goarch: arm64
+            bin: ikemen-go.ipa
+            build_target: iOS
+    runs-on: ${{ matrix.cfg.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            **/go.sum
+
+      - name: Setup MSYS2 (Windows)
+        if: ${{ matrix.cfg.runner_os == 'windows' }}
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          path-type: inherit
+          install: >-
+            git
+            make
+            diffutils
+            mingw-w64-ucrt-x86_64-pkg-config
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-bzip2
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-tools
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-libxmp
+      - name: Prepare Vulkan SDK
+        # iOS uses the headers bundled with the Vulkan bindings and MoltenVK from its release.
+        if: ${{ matrix.cfg.runner_os != 'ios' }}
+        uses: humbletim/setup-vulkan-sdk@v1.2.1
+        with:
+          vulkan-query-version: 1.4.304.1
+          vulkan-components: Vulkan-Headers, Vulkan-Loader
+          vulkan-use-cache: true
+      - name: Install dependencies
+        if: ${{ matrix.cfg.runner_os != 'android' }}
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get update && sudo apt-get install -y libasound2-dev libgl1-mesa-dev xorg-dev libgtk-3-dev \
+              build-essential pkg-config git yasm nasm curl ca-certificates libxmp-dev libsdl2-dev \
+              cmake ninja-build libpulse-dev libudev-dev libwayland-dev wayland-protocols libxkbcommon-dev \
+              libdrm-dev libgbm-dev libdecor-0-dev libibus-1.0-dev
+          fi
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            # iOS builds libxmp/FFmpeg/SDL2 for the device and takes MoltenVK from
+            # its release, so it only needs the host tools.
+            if [ "${{ matrix.cfg.runner_os }}" = "ios" ]; then
+              pkgs="pkg-config git nasm"
+            else
+              pkgs="pkg-config git nasm libxmp sdl2 molten-vk"
+            fi
+            # Avoid update, disable analytics, prefer taps over API, and retry.
+            export HOMEBREW_NO_ANALYTICS=1
+            export HOMEBREW_NO_AUTO_UPDATE=1
+            export HOMEBREW_NO_INSTALL_FROM_API=1
+            brew update-reset || true
+            ( brew install --quiet $pkgs ) || (
+              echo "First attempt failed; retrying with API mode..." >&2
+              unset HOMEBREW_NO_INSTALL_FROM_API
+              brew install --quiet $pkgs
+            )
+          fi
+          if [ "${{ matrix.cfg.runner_os }}" = "ios" ]; then
+            xcodebuild -version
+          fi
+
+      - name: Set build metadata
+        shell: bash
+        run: |
+          echo "APP_VERSION=1.0.0" >> "$GITHUB_ENV"
+          echo "APP_BUILDTIME=$(date -u +%Y.%m.%d)" >> "$GITHUB_ENV"
+          # No artifacts are distributed by these checks.
+          cp LICENCE.txt LICENSES.txt
+
+      - name: Build (POSIX)
+        if: ${{ runner.os != 'Windows' && matrix.cfg.runner_os != 'android' }}
+        shell: bash
+        env:
+          BUILD_FFMPEG: "yes"
+          # Linux only: keeps the archive off the runner's glibc.
+          BUILD_SDL2: ${{ matrix.cfg.runner_os == 'linux' && 'yes' || 'no' }}
+          GOOS: ${{ matrix.cfg.goos }}
+          GOARCH: ${{ matrix.cfg.goarch }}
+          CGO_ENABLED: "1"
+          # iOS: monotonically increasing CFBundleVersion so AltStore/SideStore detect updates.
+          IOS_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          # Pin the deployment target: cgo means external linking, so ld64 writes
+          # LC_BUILD_VERSION and honours MACOSX_DEPLOYMENT_TARGET (Go's -macos does not).
+          if [ "$RUNNER_OS" = "macOS" ] && [ -n "${{ matrix.cfg.macos_min }}" ]; then
+            export MACOSX_DEPLOYMENT_TARGET="${{ matrix.cfg.macos_min }}"
+            echo "MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET"
+          fi
+          go mod download
+          ./build/build.sh ${{ matrix.cfg.build_target }}
+
+      - name: Build Android (Docker Compose)
+        if: matrix.cfg.runner_os == 'android'
+        shell: bash
+        env:
+          BUILD_ANDROID_APK: "1"
+        run: |
+          set -euo pipefail
+          echo "==> Docker sanity:"
+          docker version
+          docker compose version
+          echo
+          echo "==> Building Android (APK via Docker Compose)..."
+          chmod +x build/build_android.sh
+          ./build/build_android.sh
+          echo
+          echo "==> Outputs:"
+          ls -lah bin/ lib/ || true
+          test -f bin/libmain.so
+          test -f bin/ikemen-go.apk
+
+      - name: Build (MSYS2)
+        if: ${{ runner.os == 'Windows' }}
+        shell: 'msys2 {0}'
+        env:
+          BUILD_FFMPEG: "yes"
+          GOOS: ${{ matrix.cfg.goos }}
+          GOARCH: ${{ matrix.cfg.goarch }}
+          CGO_ENABLED: "1"
+        run: |
+          go mod download
+          ./build/build.sh ${{ matrix.cfg.build_target }}
+
+
+      - name: Check compiled outputs
+        shell: bash
+        env:
+          BINARY: ${{ matrix.cfg.bin }}
+          TARGET: ${{ matrix.cfg.runner_os }}
+        run: |
+          set -euo pipefail
+          test -s "bin/$BINARY" || test -s "$BINARY"
+          case "$TARGET" in
+            android) test -s bin/libmain.so ;;
+            ios) test -s bin/libikemen.a ;;
+          esac
