@@ -1030,7 +1030,15 @@ function main.f_commandLine()
 	end
 	main.f_startPreloads()
 	loadStart(table.concat(t_params, ', '))
-	while netPlay() and loading() do
+	-- Browser Quick VS skips the versus screen but needs its loading barrier.
+	local browserMatch = getRuntimeOS() == 'js' and flags['-ip'] ~= nil
+	while netPlay() and (loading() or (browserMatch and not netLoadingReady())) do
+		if browserMatch and esc() then
+			loadCancel()
+			exitNetPlay()
+			print(getSessionWarning())
+			os.exit()
+		end
 		refresh()
 	end
 	game()

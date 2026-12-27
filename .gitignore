@@ -69,6 +69,8 @@ bin/libmain.h
 
 # Web (WebAssembly) build output (generated)
 bin/Ikemen_GO-Web/
+bin/Ikemen_GO-WebRTC/
+bin/webnet/
 
 # Screenpack clone used for packaging (generated)
 build/screenpack/

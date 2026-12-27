@@ -22,7 +22,9 @@ Use trusted content with scripts that match the engine version. Older scripts ca
 
 The browser stores the installed ZIP in IndexedDB. Settings and progress are saved separately for the default game and each ZIP on this site and path. Reinstall the same ZIP to resume. Logs and replays last only for the current session. Clearing site data removes the archive and all saves.
 
-Browser netplay, FLAC and tracker music, and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
+The standard browser build supports offline play. The optional [local WebRTC build](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/BUILDING.md#local-webrtc-quick-vs-experimental) (nightly build only) lets two browsers on the same computer play Quick VS with the stock Kung Fu Man characters and Stage 0. Choose **Host match** in one browser. In the other browser, enter the room code and choose **Join match**. Each player uses the player-one controls. Choose **Leave match** to disconnect or **Return to lobby** after a match to start a new room.
+
+FLAC and tracker music and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
 
 ## <a name="installing_chars">Installing characters and stages</a>
 

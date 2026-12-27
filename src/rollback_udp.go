@@ -1,3 +1,5 @@
+//go:build !js || !webnet
+
 package main
 
 import (

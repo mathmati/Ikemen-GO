@@ -23,9 +23,29 @@ if [[ -n "$content" && ! -d "$content" ]]; then
 	exit 1
 fi
 
+flags=()
+if [[ -n "${GGPO_WEBRTC_DIR:-}" ]]; then
+	# The experimental transport uses a different GGPO API. Keep the
+	# regular module graph, native builds and static Web package untouched.
+	ggpo="$(cd "$GGPO_WEBRTC_DIR" && pwd -P)"
+	if [[ ! -f "$ggpo/transport/webrtc/transport.go" ]]; then
+		echo "GGPO_WEBRTC_DIR must point to the GGPO WebRTC checkout." >&2
+		exit 1
+	fi
+	out="$root/bin/Ikemen_GO-WebRTC"
+	mkdir -p "$out" bin/webnet
+	cp go.mod bin/webnet/netplay.mod
+	cat go.sum "$ggpo/go.sum" > bin/webnet/netplay.sum
+	localpath="$ggpo"
+	if command -v cygpath >/dev/null; then localpath="$(cygpath -am "$ggpo")"; fi
+	go mod edit -modfile=bin/webnet/netplay.mod "-replace=github.com/ikemen-engine/ggpo=$localpath"
+	flags=(-tags webnet -mod=mod -modfile=bin/webnet/netplay.mod)
+	CGO_ENABLED=0 go -C "$ggpo" build -mod=readonly -trimpath \
+		-o "$out/lobby$(go env GOEXE)" "$web/netplay/server.go"
+fi
 mkdir -p "$out"
 echo "==> Building Ikemen GO for the browser"
-CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -trimpath \
+CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -trimpath "${flags[@]}" \
 	-ldflags "-s -w -X 'main.Version=${APP_VERSION:-nightly}' -X 'main.BuildTime=${APP_BUILDTIME:-$(date '+%Y.%m.%d')}'" \
 	-o "$out/ikemen.wasm" ./src
 # A downloaded toolchain can mark its files read-only on Windows.
@@ -33,6 +53,9 @@ cat "$(go env GOROOT)/lib/wasm/wasm_exec.js" > "$out/wasm_exec.js"
 for file in index.html main.js fs-shim.js loader.js touch.js serve.py; do
 	cp "$web/$file" "$out/"
 done
+if [[ -n "${GGPO_WEBRTC_DIR:-}" ]]; then
+	cat "$web/netplay/lobby.js" "$web/main.js" > "$out/main.js"
+fi
 
 cp LICENCE.txt "$out/LICENCE.txt"
 printf '\n\nGo WebAssembly runtime\n\n' >> "$out/LICENCE.txt"
