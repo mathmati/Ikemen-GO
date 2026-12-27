@@ -34,7 +34,29 @@ window.__ikemenBootLog = [];
 		}
 	};
 
+	// The opt-in build fills this with the pinned libxmp-lite reactor.
+	const trackerData = "";
+	async function loadTracker() {
+		const bytes = Uint8Array.from(atob(trackerData), c => c.charCodeAt(0));
+		let memory;
+		const imports = { wasi_snapshot_preview1: {
+			clock_time_get(clock, precision, address) {
+				const ms = clock === 0 ? Date.now() : performance.now();
+				new DataView(memory.buffer).setBigUint64(address, BigInt(Math.floor(ms * 1e6)), true);
+				return 0;
+			}
+		}};
+		const { instance } = await WebAssembly.instantiate(bytes, imports);
+		memory = instance.exports.memory;
+		instance.exports._initialize();
+		window.__ikemenXmp = instance.exports;
+	}
+
 	async function boot() {
+		if (trackerData) {
+			try { await loadTracker(); }
+			catch (err) { console.warn("Tracker audio unavailable", err); }
+		}
 		const dlProgress = (loaded, total) => {
 			if (total > 0) {
 				setProgress(loaded / total);

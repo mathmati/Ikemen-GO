@@ -319,6 +319,12 @@ Use a clean copy containing only the files you want to publish.
 ./build/build.sh Web /path/to/game
 ```
 
+To include MOD, XM, S3M and IT music, use `WEB_XMP=1 ./build/build.sh Web`. This
+option requires Zig 0.14.1 on the build machine. It downloads and verifies
+the libxmp-lite 4.7.4 source and embeds its WebAssembly decoder in `main.js`.
+Set `LIBXMP_LITE_ARCHIVE` to the official source archive to build offline and
+`ZIG` to the compiler path if needed. The default build needs neither.
+
 Publish the contents of `bin/Ikemen_GO-Web/` on a static HTTPS server.
 Keep `ikemen.wasm` and the matching `wasm_exec.js` together. Serve the WASM
 file as `application/wasm`. HTTP byte ranges let the browser fetch characters

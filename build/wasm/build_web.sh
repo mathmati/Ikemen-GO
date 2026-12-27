@@ -48,6 +48,10 @@ else
 	screenpack=""
 fi
 
+if [[ "${WEB_XMP:-0}" == 1 ]]; then
+	"$python" "$web/module.py" "$out"
+fi
+
 "$python" "$web/pack.py" "$out/content.zip" "$content" "$screenpack"
 printf '%s-%s\n' "$(git rev-parse --short HEAD 2>/dev/null || echo local)" "$(date -u +%Y%m%d%H%M%S)" > "$out/version.txt"
 echo "==> Web build ready in $out"
