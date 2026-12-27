@@ -83,7 +83,10 @@ MSYS_ENV_STAMP="$BUILDDIR/.msys-env"
 # Screenpack assets
 SCREENPACK_REPO="${SCREENPACK_REPO:-https://github.com/ikemen-engine/Ikemen-GO-Screenpack.git}"
 SCREENPACK_REF="${SCREENPACK_REF:-master}"
-SCREENPACK_DIR="$REPO_ROOT/$BUILDDIR/screenpack"
+# Web can use a separate checkout. Native builds manage their own clone.
+if [[ "$(tolower "$targetOS")" != "web" ]]; then
+	SCREENPACK_DIR="$REPO_ROOT/$BUILDDIR/screenpack"
+fi
 
 # Android APK packaging (ikemen-droid)
 BUILD_ANDROID_APK="${BUILD_ANDROID_APK:-1}"  # 1=yes, 0=no
