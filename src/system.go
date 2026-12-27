@@ -450,7 +450,7 @@ func (s *System) init(w, h int32) *lua.LState {
 		}
 	}
 
-	if runtime.GOOS != "android" && runtime.GOOS != "ios" {
+	if runtime.GOOS != "android" && runtime.GOOS != "ios" && runtime.GOOS != "js" {
 		exePath, err := os.Executable()
 		if err != nil {
 			fmt.Println("Error getting executable path:", err)
@@ -517,7 +517,7 @@ func (s *System) init(w, h int32) *lua.LState {
 	gfx.BeginFrame(false)
 
 	// And the audio.
-	speaker = &SDLSpeaker{}
+	speaker = newSpeaker()
 	speaker.Init(beep.SampleRate(sys.cfg.Sound.SampleRate), audioOutLen)
 	speaker.Play(NewNormalizer(s.soundMixer))
 	speaker.Play(s.videoMixer)
