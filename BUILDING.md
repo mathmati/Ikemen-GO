@@ -305,10 +305,11 @@ Open <http://127.0.0.1:8080/>. You can also serve the directory with
 `node bin/Ikemen_GO-Web/dev-server.mjs 8080`. Both development servers
 listen on the local machine by default.
 
-The first build clones [Ikemen-GO-Screenpack](https://github.com/ikemen-engine/Ikemen-GO-Screenpack)
+The first build clones the `modern-input` branch of [Ikemen-GO-Screenpack](https://github.com/ikemen-engine/Ikemen-GO-Screenpack)
 under `build/screenpack` and combines its runtime files with the engine's
 `data`, `external` and `font` directories. Subsequent builds reuse that checkout.
-Set `SCREENPACK_DIR` to use a different checkout.
+If you already have the default screenpack, set `SCREENPACK_DIR` to a separate
+checkout of `modern-input` for the updated controls and button prompts.
 
 To package your own game, pass its directory as the second argument or set
 `CONTENT_DIR`. Supply a complete game with the directory layout of a desktop

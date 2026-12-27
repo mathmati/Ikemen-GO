@@ -37,7 +37,7 @@ done
 cp LICENCE.txt "$out/LICENCE.txt"
 if [[ -z "$content" && "${SCREENPACK:-1}" != "0" ]]; then
 	if [[ ! -d "$screenpack/data" ]]; then
-		git clone --depth 1 --branch "${SCREENPACK_REF:-master}" \
+		git clone --depth 1 --branch "${SCREENPACK_REF:-modern-input}" \
 			"${SCREENPACK_REPO:-https://github.com/ikemen-engine/Ikemen-GO-Screenpack.git}" "$screenpack"
 	fi
 	if [[ -f "$screenpack/LICENCE.txt" ]]; then
