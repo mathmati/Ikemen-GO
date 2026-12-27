@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060c16">
+<meta name="description" content="Play a free, single-round Ikemen GO demo against the CPU in your browser. Keyboard and touch controls.">
+<title>Ikemen GO · Browser demo</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="demo.css">
+<script defer src="wasm_exec.js"></script>
+<script defer src="fs-shim.js"></script>
+<script defer src="demo.js"></script>
+<script defer src="touch.js"></script>
+</head>
+<body>
+<div id="stage"><canvas id="ikemen-canvas" width="1280" height="720" aria-label="Kung Fu Man versus the CPU"></canvas></div>
+<main id="overlay">
+  <header>
+    <span><img width="30" height="30" alt="" src="icon.png"> Browser demo</span>
+    <a href="https://github.com/mathmati/Ikemen-GO/tree/web-fix-browser-exit" target="_blank" rel="noopener">Source ↗</a>
+  </header>
+  <div id="menu">
+    <div class="eyebrow" id="mode">Quick VS &nbsp; / &nbsp; 1 player</div>
+    <h1>IKEMEN <i>GO</i></h1>
+    <p id="setting">Kung Fu Man &nbsp; · &nbsp; Training Room</p>
+    <button type="button" id="play"><span>Play vs CPU</span><b aria-hidden="true">▶</b></button>
+    <div id="meter" hidden><div id="progress"></div></div>
+    <p id="status" role="status">One round &nbsp; · &nbsp; 30 seconds &nbsp; · &nbsp; No audio</p>
+    <div class="keys" aria-label="Keyboard controls">
+      <span><kbd>← ↑ ↓ →</kbd> Move</span>
+      <span><kbd>A</kbd><kbd>S</kbd> Punch</span>
+      <span><kbd>Z</kbd><kbd>X</kbd> Kick</span>
+      <span><kbd>Esc</kbd> Exit</span>
+    </div>
+    <div class="pad">Turn your phone sideways. Use the pad to move, X / Y to punch and A / B to kick.</div>
+    <noscript>Enable JavaScript to play.</noscript>
+  </div>
+  <footer>
+    <span>Noncommercial demo by <a href="https://github.com/mathmati/Ikemen-GO" target="_blank" rel="noopener">mathmati</a></span>
+    <a href="LICENCE.txt" target="_blank" rel="noopener">Credits &amp; licences ↗</a>
+  </footer>
+</main>
+</body>
+</html>

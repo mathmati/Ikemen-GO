@@ -1,0 +1,73 @@
+* { box-sizing:border-box }
+html, body { background:#050910; color:#fff; width:100%; height:100%; margin:0; font-family:Arial,sans-serif }
+body { overflow:hidden }
+#stage, main { position:fixed; inset:0; display:grid }
+#stage { place-items:center; background:black }
+canvas { width:min(100vw,177.7778vh); height:min(100vh,56.25vw); display:block }
+body:not(.playing) #ikemen-touch, .playing main, [hidden] { display:none!important }
+main {
+  isolation:isolate; overflow:auto; grid-template-rows:auto 1fr auto;
+  padding:max(22px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 54% 38%,#143c62 0,#0a1c34 36%,transparent 70%),
+    linear-gradient(135deg,#040b17,#0b1925 72%,#07101c);
+}
+main::before, main::after { position:fixed; content:""; pointer-events:none; z-index:-1 }
+main::before {
+  width:30vw; height:140vh; left:34%; top:-20%; transform:skew(-27deg);
+  background:linear-gradient(90deg,#3fb0ff03,#27a6ff14);
+  border-left:1px solid #87ceff16; border-right:1px solid #87ceff21;
+  box-shadow:2vw 0 0 #0ea9ff08, 2.3vw 0 0 #2ebfff10, -4vw 0 0 #45adff07;
+}
+main::after {
+  inset:0; background-image:radial-gradient(#72c5ff36 .8px,transparent .9px);
+  background-size:6px 6px; mask-image:linear-gradient(120deg, black,transparent 31%,transparent 74%,black);
+}
+header, footer, header span, .keys, .keys span { display:flex; align-items:center }
+header, footer { width:100%; justify-content:space-between; color:#a9c0d4; font-size:13px; gap:10px }
+header span, #mode { font-weight:800; text-transform:uppercase; letter-spacing:.16em }
+header span { gap:12px; font-size:12px; color:#d4e7f8 }
+a { text-decoration:none; color:#d8edff }
+a:hover { text-decoration:underline }
+#menu { text-align:center; align-self:center; padding:5vh 0 }
+#mode { font-size:clamp(11px,1.2vw,15px); color:#77d6ff }
+h1 {
+  white-space:nowrap; font-size:min(13.8vw,20vh,174px); letter-spacing:-.074em; line-height:.97;
+  margin:.1em .09em .13em 0; font-family:"Arial Black",Arial,sans-serif; font-weight:1000;
+  transform:skew(-10deg); text-shadow:0 .04em #204a77,0 .08em .19em #00132a78;
+}
+i { font-style:normal; color:#49c4ff; text-shadow:0 .04em #006599; margin-left:-.055em }
+p { margin:0; line-height:1.4 }
+#setting { font-size:clamp(15px,2.4vw,22px); font-weight:600; letter-spacing:.015em; color:#e4effb }
+#play, #meter { margin:clamp(20px,5vh,54px) auto 0; width:min(310px,82vw) }
+#play {
+  display:flex; align-items:center; justify-content:space-between; gap:30px; touch-action:manipulation;
+  cursor:pointer; transform:skew(-10deg); color:#041325; font-size:20px; font-weight:900;
+  background:#5cd6ff; border:0; padding:18px 29px; border-radius:4px; box-shadow:0 5px #0374a9;
+}
+#play:hover { background:#9beaff }
+#play:active { translate:0 3px }
+#play b { font-size:17px }
+#play span, #play b { transform:skew(10deg) }
+:focus-visible { outline:3px solid #fff; outline-offset:6px }
+#meter { height:6px; background:#28455e }
+#progress { height:100%; width:0; background:#67ddff }
+#status { font-size:14px; color:#bdd0e6; margin:19px auto 0; max-width:480px }
+.keys, .pad { justify-content:center; gap:2.2vw; font-size:14px; color:#d3e4f6; margin-top:clamp(24px,7vh,84px) }
+.keys span { gap:5px }
+kbd { border:1px solid #7c9db475; border-bottom-width:3px; border-radius:5px; min-width:28px; padding:5px; font:bold 13px Arial; color:white; background:#1a324d }
+.pad { display:none; margin-inline:auto; max-width:340px; line-height:1.5 }
+@media(pointer:coarse),(max-width:640px) {
+  .keys { display:none }
+  .pad { display:block }
+  footer, header, header span { font-size:11px }
+}
+@media(max-height:480px) {
+  main { padding-block:8px }
+  header img { height:22px; width:22px }
+  #menu { padding:8px 0 }
+  #play { padding:10px 20px; font-size:17px }
+  #status { margin-top:11px; font-size:12px }
+  #play, #meter, .keys, .pad { margin-top:15px }
+  .pad { max-width:none; font-size:12px }
+  h1 { font-size:17vh }
+}
