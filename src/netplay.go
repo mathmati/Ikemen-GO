@@ -166,7 +166,7 @@ func (nb *NetBuffer) readNetBuffer() (InputBits, [6]int8) {
 // NetConnection manages the communication between players
 type NetConnection struct {
 	ln                 *net.TCPListener
-	conn               *net.TCPConn
+	conn               net.Conn
 	pendingConn        chan *net.TCPConn
 	st                 atomic.Int32
 	sendEnd            chan bool
@@ -1729,7 +1729,7 @@ func (s *System) synchronizeNetplayConfig(nc *NetConnection) (*ReplayHeader, err
 		if err := validateContentFingerprint(localFingerprint, guestPayload.ContentFingerprint); err != nil {
 			return nil, err
 		}
-		if s.cfg.Netplay.RollbackNetcode {
+		if rollbackUsesUDP && s.cfg.Netplay.RollbackNetcode {
 			if localRollbackPort < 1 || localRollbackPort > 65535 {
 				return nil, fmt.Errorf("invalid local rollback UDP port %d", localRollbackPort)
 			}
@@ -1740,7 +1740,7 @@ func (s *System) synchronizeNetplayConfig(nc *NetConnection) (*ReplayHeader, err
 		if err := s.beginSessionOverride("netplay", localStrict, localHost, localFingerprint); err != nil {
 			return nil, err
 		}
-		if s.cfg.Netplay.RollbackNetcode {
+		if rollbackUsesUDP && s.cfg.Netplay.RollbackNetcode {
 			nc.rollbackLocalPort = localRollbackPort
 			nc.rollbackRemotePort = guestPayload.RollbackPort
 		}
@@ -1791,7 +1791,7 @@ func (s *System) synchronizeNetplayConfig(nc *NetConnection) (*ReplayHeader, err
 		}
 		return nil, err
 	}
-	if s.cfg.Netplay.RollbackNetcode {
+	if rollbackUsesUDP && s.cfg.Netplay.RollbackNetcode {
 		if localRollbackPort < 1 || localRollbackPort > 65535 {
 			if werr := sendGuestPayload(); werr != nil {
 				return nil, werr
@@ -1823,7 +1823,7 @@ func (s *System) synchronizeNetplayConfig(nc *NetConnection) (*ReplayHeader, err
 	if err := sendGuestPayload(); err != nil {
 		return nil, err
 	}
-	if s.cfg.Netplay.RollbackNetcode {
+	if rollbackUsesUDP && s.cfg.Netplay.RollbackNetcode {
 		nc.rollbackLocalPort = localRollbackPort
 		nc.rollbackRemotePort = hostPayload.RollbackPort
 	}

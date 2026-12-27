@@ -2221,17 +2221,12 @@ func systemScriptInit(l *lua.LState) {
 			sys.rollback.session = &rs
 		}
 
-		if host := strArg(l, 1); host != "" {
-			//Rollback only
-			if sys.cfg.Netplay.RollbackNetcode {
-				sys.rollback.session.host = host
-			}
-
-			sys.netConnection.Connect(host, sys.cfg.Netplay.ListenPort)
-		} else {
-			if err := sys.netConnection.Accept(sys.cfg.Netplay.ListenPort); err != nil {
-				l.RaiseError(err.Error())
-			}
+		host := strArg(l, 1)
+		if sys.cfg.Netplay.RollbackNetcode {
+			sys.rollback.session.host = host
+		}
+		if err := sys.netConnection.startConnection(host, sys.cfg.Netplay.ListenPort); err != nil {
+			l.RaiseError(err.Error())
 		}
 
 		return 0
