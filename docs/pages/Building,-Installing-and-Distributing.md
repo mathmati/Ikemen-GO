@@ -18,7 +18,9 @@ To try your own game, press **F8** or hide the touch controls and choose **Load 
 
 The browser stores the installed ZIP in IndexedDB and saves settings and progress in local storage for this site and path. Clearing site data removes them. Use content you trust.
 
-Browser netplay, FLAC and tracker music, and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
+The standard browser build supports offline play. The optional [local WebRTC build](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/BUILDING.md#local-webrtc-quick-vs-experimental) (nightly build only) lets two browsers on the same computer play Quick VS with the stock Kung Fu Man characters and Stage 0. Choose **Host match** in one browser. In the other browser, enter the room code and choose **Join match**. Each player uses the player-one controls. Choose **Leave match** to disconnect or **Return to lobby** after a match to start a new room.
+
+FLAC and tracker music and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
 
 ## <a name="installing_chars">Installing characters and stages</a>
 

@@ -55,6 +55,11 @@ func (rs *RollbackSystem) hijackRunMatch() bool {
 	// Loop until end of match
 	// Not "sys.keepMatchRunning()" because rollback loop ends earlier than local loop
 	for !sys.endMatch {
+		// A closed browser channel is definitive even before GGPO's packet timeout.
+		if !rollbackUsesUDP && rs.netConnection != nil && rs.netConnection.st.Load() == NS_Error {
+			rs.netConnection.fail(Error("WebRTC peer disconnected"))
+			break
+		}
 		rs.session.now = time.Now().UnixMilli()
 		err := rs.session.backend.Idle(
 			int(math.Max(0, float64(rs.session.next-rs.session.now-1))))

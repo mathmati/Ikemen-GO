@@ -102,11 +102,13 @@ window.__ikemenBootLog = [];
 			result = await WebAssembly.instantiate(await resp.arrayBuffer(), go.importObject);
 		}
 
+		if (window.__ikemenLobby) go.argv.push(...await window.__ikemenLobby(setStatus));
 		overlay.classList.add("hidden");
 		showControlsHint();
 		let exitCode = 0;
 		go.exit = (code) => {
 			exitCode = code;
+			window.__ikemenPeer?.close();
 			// Lua can exit directly, bypassing the engine's normal shutdown.
 			events.abort();
 			delete window.__ikemenEventSignal;
@@ -127,7 +129,7 @@ window.__ikemenBootLog = [];
 		if (exitCode !== 0) showError(msg + "\n\nLast output:\n" + window.__ikemenBootLog.slice(-20).join("\n"));
 		else {
 			overlay.classList.remove("hidden");
-			setStatus("Game closed. Reload this page to play again.");
+			setStatus(window.__ikemenPeer?.result() || "Game closed. Reload this page to play again.");
 		}
 	}
 
@@ -147,6 +149,7 @@ window.__ikemenBootLog = [];
 	}).catch(() => { /* stamp is optional (absent on bare static hosts) */ });
 
 	boot().catch((err) => {
+		window.__ikemenPeer?.close();
 		const detail = (err && err.stack) ? err.stack : String(err);
 		window.__ikemenBootLog.push("BOOT-ERROR: " + detail);
 		console.error(err);

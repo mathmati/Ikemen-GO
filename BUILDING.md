@@ -326,6 +326,29 @@ and stages on demand. Hosts without range support send the full `content.zip`
 before startup. Browser use requires WebAssembly, WebGL 2, Web Audio and
 `DecompressionStream` with `deflate-raw` support.
 
+### Local WebRTC Quick VS (experimental)
+
+Use a separate checkout of [GGPO #4](https://github.com/ikemen-engine/ggpo/pull/4)
+at commit `be5d1da4680ccc8f9b9fe9e29eced8c3c2216cc1`. It exposes a different
+transport API. The optional build uses a temporary module file under
+`bin/webnet` and leaves the engine's regular GGPO dependency in place.
+
+```bash
+GGPO_WEBRTC_DIR=/path/to/ggpo ./build/build.sh Web
+cd bin/Ikemen_GO-WebRTC
+./lobby -port 8080
+```
+
+Use `lobby.exe` on Windows. Open the printed loopback URL in two browsers on
+the same computer. Both players need the stock screenpack, the accompanying
+Quick VS script and rollback enabled. Use **Host match** in one browser and
+enter the room code in the other. Both sides use player-one controls.
+**Return to lobby** reloads the page for a fresh room.
+
+This helper serves the local test package and the GGPO signaling handler.
+It has no authentication or relay service. Keep it on loopback with trusted
+players. The ordinary Web build does not need this server.
+
 ---
 
 ## Assets required to run (desktop builds)
