@@ -1,10 +1,10 @@
-Ikemen GO | Browser demo
+Ikemen GO | Browser edition
 Free, noncommercial fan build by mathmati. No affiliation or endorsement is implied.
 
 Engine and browser port
 https://github.com/mathmati/Ikemen-GO/tree/89650cafe5aeb4192613545861cb940ae68fafef
 https://github.com/ikemen-engine/Ikemen-GO
-The browser launcher and demo packaging are adapted for a single local fight.
+The web launcher and game bundle are adapted for offline and local play.
 The engine, scripts and launcher use the MIT licence. The upstream credits follow.
 Web port and demo launcher copyright (c) 2026 mathmati.
 
@@ -74,17 +74,44 @@ Screenpack and sample content
 https://github.com/ikemen-engine/Ikemen-GO-Screenpack/tree/8dfee20f47e996bd052213061bcc52e38cdcbb36
 https://github.com/ikemen-engine/Ikemen-GO-Screenpack/blob/8dfee20f47e996bd052213061bcc52e38cdcbb36/README.md
 
-The demo includes a subset of the stock content. Kung Fu Man (classic, copyright
-2009 Elecbyte), Training Room and Elecbyte fonts retain their noncommercial
-terms. The sample character's original readme is in chars/kfm/readme.txt.
+This build uses the Ikemen GO screenpack and a custom selection of fighters
+and stages. The title menu, portraits, selection grid, instructions and mode
+list are adapted for browser play. Music and video files are omitted.
+The sound banks provide menu, announcer, character and fight effects.
+
+Kung Fu Man, KFM 720, KFM ZSS and KFM Z Axis
+Kung Fu Man (c) 2009 Elecbyte, with variants by the Ikemen GO contributors.
+See each character's readme in content.zip. Display names are adapted for
+the roster, and unused AI references and obsolete freeze parameters are removed.
+Elecbyte's sample content, including Mountainside Temple, Training Room,
+Training Room 720 and the M.U.G.E.N fonts, is for noncommercial use.
 https://creativecommons.org/licenses/by-nc/3.0/
 
-The original Ikemen GO lifebars, fonts, effects and logo retain their credits
-and Creative Commons Attribution 3.0 terms.
-https://creativecommons.org/licenses/by/3.0/
+Rivet and Kite
+Original robot sprites, portraits, palettes and fighter tuning by mathmati.
+Artwork generated with a custom sprite renderer. States, input commands,
+animation timing, collision boxes and sound effects are adapted from
+Elecbyte's Kung Fu Man. The base character notice is in chars/kfm/readme.txt.
+The combined fighters are released for noncommercial use under CC BY-NC 3.0.
+https://creativecommons.org/licenses/by-nc/3.0/
 
-The demo uses a short roster and a minimal motif definition. Sound banks are
-empty. Music, video, alternate characters and the other stages are omitted.
+Lukifer Dredd and The Endless Streets
+LibreIkemen 0.2.2 by blitzdoughnuts. Includes material from Wake to Hell and
+LUDICRITAL by blitzdoughnuts and Anarch by Miloslav Ciz (drummyfish). CC0 1.0.
+The credits and move list are included with the fighter. The browser version
+updates hit, guard, palette and animation parameters for Ikemen GO, removes
+an invalid stage transparency setting and omits the stage music.
+https://codeberg.org/blitzdoughnuts/LibreIkemen/src/commit/319305ef91228c825b148a3e0003a7b77603f952
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Other stages
+Training Stage by Gacel, Training Stage Z by Phantom.of.the.Server and the
+Deep variant by Rakiel and Phantom.of.the.Server are licensed under CC BY 3.0.
+https://creativecommons.org/licenses/by/3.0/
+Third Heights and its 3D assets by SuperFromND use the MIT licence printed above.
+https://github.com/ikemen-engine/Ikemen-GO-Screenpack/blob/8dfee20f47e996bd052213061bcc52e38cdcbb36/stages/stage3d.def
+
+Screenpack notices
 
 Elecbyte's M.U.G.E.N font files are licensed under a
 Creative Commons 3.0 Non-commercial License, with optional attribution.

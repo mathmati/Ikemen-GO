@@ -4,40 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060c16">
-<meta name="description" content="Play a free, single-round Ikemen GO demo against the CPU in your browser. Keyboard and touch controls.">
-<title>Ikemen GO · Browser demo</title>
+<meta name="description" content="Play Ikemen GO in your browser. Choose a fighter and stage for arcade, local versus, CPU matches or training.">
+<title>Ikemen GO · Play in your browser</title>
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="demo.css">
+<link rel="stylesheet" href="demo.css?v=web-89650ca-b1f20acfbf">
 <script defer src="wasm_exec.js"></script>
 <script defer src="fs-shim.js"></script>
-<script defer src="demo.js"></script>
+<script defer src="demo.js?v=web-89650ca-b1f20acfbf"></script>
 <script defer src="touch.js"></script>
+<script defer src="loader.js?v=web-89650ca-b1f20acfbf"></script>
 </head>
 <body>
-<div id="stage"><canvas id="ikemen-canvas" width="1280" height="720" aria-label="Kung Fu Man versus the CPU"></canvas></div>
+<div id="stage"><canvas id="ikemen-canvas" width="1280" height="720" aria-label="Ikemen GO"></canvas></div>
 <main id="overlay">
   <header>
-    <span><img width="30" height="30" alt="" src="icon.png"> Browser demo</span>
+    <span><img width="30" height="30" alt="" src="icon.png"> Web edition</span>
     <a href="https://github.com/mathmati/Ikemen-GO/tree/web-fix-browser-exit" target="_blank" rel="noopener">Source ↗</a>
   </header>
   <div id="menu">
-    <div class="eyebrow" id="mode">Quick VS &nbsp; / &nbsp; 1 player</div>
+    <div class="eyebrow" id="mode">Arcade &nbsp; / &nbsp; Versus &nbsp; / &nbsp; Training</div>
     <h1>IKEMEN <i>GO</i></h1>
-    <p id="setting">Kung Fu Man &nbsp; · &nbsp; Training Room</p>
-    <button type="button" id="play"><span>Play vs CPU</span><b aria-hidden="true">▶</b></button>
+    <p id="setting">Choose your fighter and stage</p>
+    <button type="button" id="play"><span>Play</span><b aria-hidden="true">▶</b></button>
     <div id="meter" hidden><div id="progress"></div></div>
-    <p id="status" role="status">One round &nbsp; · &nbsp; 30 seconds &nbsp; · &nbsp; No audio</p>
+    <p id="status" role="status">First to two wins &nbsp; · &nbsp; 99 seconds per round</p>
     <div class="keys" aria-label="Keyboard controls">
       <span><kbd>← ↑ ↓ →</kbd> Move</span>
-      <span><kbd>A</kbd><kbd>S</kbd> Punch</span>
-      <span><kbd>Z</kbd><kbd>X</kbd> Kick</span>
-      <span><kbd>Esc</kbd> Exit</span>
+      <span><kbd>Z</kbd> Confirm</span>
+      <span><kbd>A</kbd><kbd>S</kbd><kbd>Z</kbd><kbd>X</kbd> Attack</span>
+      <span><kbd>Esc</kbd> Back</span>
     </div>
-    <div class="pad">Turn your phone sideways. Use the pad to move, X / Y to punch and A / B to kick.</div>
+    <div class="pad">Turn sideways. Use the pad to move, A to confirm and ESC to go back.</div>
+    <div id="tools"></div>
+    <p id="privacy">Use trusted ZIPs only. Custom games stay in this browser.</p>
     <noscript>Enable JavaScript to play.</noscript>
   </div>
   <footer>
-    <span>Noncommercial demo by <a href="https://github.com/mathmati/Ikemen-GO" target="_blank" rel="noopener">mathmati</a></span>
+    <span>Noncommercial build by <a href="https://github.com/mathmati/Ikemen-GO" target="_blank" rel="noopener">mathmati</a></span>
     <a href="LICENCE.txt" target="_blank" rel="noopener">Credits &amp; licences ↗</a>
   </footer>
 </main>

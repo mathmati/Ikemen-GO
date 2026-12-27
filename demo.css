@@ -71,3 +71,28 @@ kbd { border:1px solid #7c9db475; border-bottom-width:3px; border-radius:5px; mi
   .pad { max-width:none; font-size:12px }
   h1 { font-size:17vh }
 }
+
+#play { width:min(230px,70vw) }
+#menu { padding-block:min(3vh,26px) }
+.keys,.pad { margin-top:clamp(16px,4vh,44px) }
+#tools #loader-ui { position:static; flex-direction:row; align-items:center; justify-content:center; flex-wrap:wrap; gap:12px; margin:3vh auto 0 }
+#tools #loader-status { flex-basis:100%; max-width:90vw; text-align:center; color:#f3dc9d }
+#tools #loader-pill { border-color:#8bc7fb60; background:#0b243d; color:#ceeeff; max-width:60vw; text-overflow:ellipsis; overflow:hidden; white-space:nowrap }
+#tools #loader-pill:hover { border-color:#67ddff }
+#tools #loader-reset, #tools #loader-update { color:#afc8de }
+#privacy { color:#92aac1; font-size:12px; margin:8px 0 0 }
+#overlay[data-busy] #privacy { display:none }
+@media(max-height:520px){
+  #menu { padding-block:4px }
+  h1 { font-size:min(15vh,13vw) }
+  .keys,.pad,#tools #loader-ui,#play,#status { margin-top:10px }
+  #privacy { font-size:10px; margin-top:4px }
+  #tools #loader-pill { padding:4px 11px }
+}
+@media(max-width:600px){
+  #mode { letter-spacing:.08em }
+  #status,.pad { font-size:13px }
+  header span { letter-spacing:.08em }
+  footer { font-size:10px }
+  #privacy { font-size:11px }
+}
