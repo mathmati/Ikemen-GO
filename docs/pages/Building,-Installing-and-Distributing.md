@@ -18,7 +18,9 @@ To try your own game, press **F8** or hide the touch controls and choose **Load 
 
 The browser stores the installed ZIP in IndexedDB and saves settings and progress in local storage for this site and path. Clearing site data removes them. Use content you trust.
 
-Browser netplay, FLAC and tracker music, and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
+For experimental 3D model shadows, append `?shadows=512` to the page URL. Use `?shadows=1024` for higher resolution. Both settings require `EnableModel` and `EnableModelShadow`. Only the first directional light casts shadows. Omit the parameter to skip the extra rendering pass. Sprite shadows use a separate setting.
+
+Browser netplay, FLAC and tracker music are unavailable. Background videos use the browser's codecs and native video dimensions.
 
 ## <a name="installing_chars">Installing characters and stages</a>
 

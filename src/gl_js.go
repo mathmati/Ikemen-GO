@@ -71,6 +71,8 @@ const (
 	gl_RGBA16F                     = 0x881A
 	gl_RGB32F                      = 0x8815
 	gl_RGBA32F                     = 0x8814
+	gl_DEPTH_COMPONENT             = 0x1902
+	gl_UNSIGNED_SHORT              = 0x1403
 	gl_DEPTH_COMPONENT16           = 0x81A5
 	gl_VERTEX_SHADER               = 0x8B31
 	gl_FRAGMENT_SHADER             = 0x8B30

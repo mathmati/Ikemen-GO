@@ -74,6 +74,11 @@
 		precision highp float;
 		precision highp int;
 	#endif
+	#ifdef WEBGL_DIRECTIONAL
+		uniform highp sampler2D shadowDepth;
+		uniform int shadowLight;
+		uniform bool depthPass;
+	#endif
 	#ifdef ENABLE_SHADOW
 		// Now that the shader version is 320 es we can just use the same stuff
 		uniform highp samplerCubeArray shadowCubeMap;
@@ -143,7 +148,13 @@ float SampleSpotDirLightShadowDepth(int index, vec2 xy)
 
 float DirectionalLightShadowCalculation(int index, vec4 lightSpacePos,float NdotL,float shadowBias,float pcfStrength)
 {
-	#ifdef ENABLE_SHADOW
+	#ifdef WEBGL_DIRECTIONAL
+	if(index != shadowLight || lightSpacePos.w <= 0.0) return 1.0;
+	vec3 uvz = lightSpacePos.xyz / lightSpacePos.w * 0.5 + 0.5;
+	if(any(lessThan(uvz, vec3(0.0))) || any(greaterThan(uvz, vec3(1.0)))) return 1.0;
+	float bias = max(0.0005, shadowBias * (1.0 - clamp(NdotL, 0.0, 1.0)));
+	float shadow = step(uvz.z - bias, texture(shadowDepth, uvz.xy).r);
+	#elif defined(ENABLE_SHADOW)
 	if(!useShadowMap){
 		return 1.0;
 	}
@@ -543,6 +554,13 @@ void main(void) {
 	}
 	FragColor *= baseColorFactor;
 	FragColor *= vColor;
+	#ifdef WEBGL_DIRECTIONAL
+	// Use the same animated geometry, UVs and material cutouts in the depth pass.
+	if(depthPass){
+		if((enableAlpha && FragColor.a <= 0.0) || (!enableAlpha && FragColor.a < alphaThreshold)) discard;
+		return;
+	}
+	#endif
 	if(meshOutline > 0.0) {
 		FragColor.rgb = vec3(0.0,0.0,0.0);
 	}else if(!unlit){

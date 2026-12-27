@@ -1,6 +1,6 @@
 //go:build js
 
-// WebGL2 lacks geometry shaders, so model shadows are unavailable.
+// WebGL 2 uses a single directional depth map without a geometry shader.
 // Float render targets are enabled only when the browser supports them.
 package main
 
@@ -36,7 +36,7 @@ type ShaderProgram_WebGL2 struct {
 func (r *Renderer_WebGL2) newShaderProgram(vert, frag, geo, name string, crashWhenFail bool) (s *ShaderProgram_WebGL2, err error) {
 	if len(geo) > 0 {
 		// WebGL2 has no geometry shaders; the only user is the
-		// shadow pipeline, which is disabled on js.
+		// native cube-map shadow pipeline.
 		err = fmt.Errorf("geometry shaders are not supported on WebGL2 (%s)", name)
 		if chkEX(err, "Shader compilation error on "+name+"\n", crashWhenFail) {
 			return nil, err
@@ -516,6 +516,12 @@ type Renderer_WebGL2 struct {
 	enableModel bool
 	debugMode   bool
 	envWarned   bool
+
+	shadowSize               int32
+	shadowFBO, shadowTexture uint32
+	shadowLight, drawLight   int
+	lightProjection          [4]mgl.Mat4
+
 	WebGL2State
 }
 
@@ -557,18 +563,24 @@ func (r *Renderer_WebGL2) DebugInfo() string {
 	if !glCtx.Truthy() {
 		return "WebGL2 (uninitialized)"
 	}
-	return fmt.Sprintf("WebGL2: %s (%s); MSAA=%d; EXT_color_buffer_float=%v; model=%v; shadow=false",
+	return fmt.Sprintf("WebGL2: %s (%s); MSAA=%d; EXT_color_buffer_float=%v; model=%v; shadow=%v",
 		glGetParameterString(gl_VERSION), glGetParameterString(gl_RENDERER),
-		sys.msaa, glHasColorBufferFloat, r.enableModel)
+		sys.msaa, glHasColorBufferFloat, r.enableModel, r.IsShadowEnabled())
 }
 
 // init 3D model shader
 func (r *Renderer_WebGL2) InitModelShader() error {
 	var err error
-	// Always compiled WITHOUT ENABLE_SHADOW: the shadow path needs a
-	// geometry shader and samplerCubeArray, neither of which exists in
-	// WebGL2.
-	r.modelShader, err = r.newShaderProgram(modelVertShader, modelFragShader, "", "Model Shader", false)
+	fragment := modelFragShader
+	if r.shadowSize > 0 {
+		fragment = "#define WEBGL_DIRECTIONAL\n" + fragment
+	}
+	r.modelShader, err = r.newShaderProgram(modelVertShader, fragment, "", "Model Shader", false)
+	if err != nil && r.shadowSize > 0 {
+		LogMessage("Directional shadows unavailable: %v", err)
+		r.shadowSize = 0
+		r.modelShader, err = r.newShaderProgram(modelVertShader, modelFragShader, "", "Model Shader", false)
+	}
 	if err != nil {
 		return err
 	}
@@ -591,6 +603,10 @@ func (r *Renderer_WebGL2) InitModelShader() error {
 		"lambertianEnvSampler", "GGXEnvSampler", "GGXLUT",
 	)
 
+	if r.shadowSize > 0 {
+		r.modelShader.RegisterUniforms("depthPass", "shadowLight")
+		r.modelShader.RegisterTextures("shadowDepth")
+	}
 	r.panoramaToCubeMapShader, err = r.newShaderProgram(identVertShader, panoramaToCubeMapFragShader, "", "Panorama To Cubemap Shader", false)
 	if err != nil {
 		return err
@@ -647,7 +663,17 @@ func (r *Renderer_WebGL2) Init() {
 	postVertData := f32.Bytes(binary.LittleEndian, -1, -1, 1, -1, -1, 1, 1, 1)
 
 	r.enableModel = sys.cfg.Video.EnableModel
-	// Model shadows are unsupported on WebGL2; never enabled.
+	// Opt in explicitly on mobile, where a second geometry pass is costly.
+	r.shadowLight = -1
+	if r.enableModel && sys.cfg.Video.EnableModelShadow {
+		query := js.Global().Get("URLSearchParams").New(js.Global().Get("location").Get("search"))
+		switch query.Call("get", "shadows").String() {
+		case "1", "512":
+			r.shadowSize = 512
+		case "1024":
+			r.shadowSize = 1024
+		}
+	}
 
 	// Generate VAO's
 	r.spriteVAO = glGenVertexArray()
@@ -851,9 +877,12 @@ func (r *Renderer_WebGL2) Init() {
 		glFramebufferTexture2D(gl_FRAMEBUFFER, gl_COLOR_ATTACHMENT0, gl_TEXTURE_2D, r.fbo_pp_texture[i], 0)
 	}
 
-	// create an FBO for our model stuff (no shadow FBO on WebGL2)
+	// Environment and optional depth targets.
 	if r.enableModel {
 		r.fbo_env = glGenFramebuffer()
+		if r.shadowSize > 0 {
+			r.initShadowMap()
+		}
 	}
 
 	glBindFramebuffer(gl_FRAMEBUFFER, 0)
@@ -906,11 +935,11 @@ func (r *Renderer_WebGL2) IsModelEnabled() bool {
 }
 
 func (r *Renderer_WebGL2) IsShadowEnabled() bool {
-	// Model shadows need geometry shaders + samplerCubeArray; not in WebGL2.
-	return false
+	return r.shadowFBO != 0
 }
 
 func (r *Renderer_WebGL2) BeginFrame(clearColor bool) {
+	r.shadowLight = -1
 	glBindFramebuffer(gl_FRAMEBUFFER, r.fbo)
 	glViewport(0, 0, sys.scrrect[2], sys.scrrect[3])
 	if clearColor {
@@ -1184,33 +1213,6 @@ func (r *Renderer_WebGL2) ReleasePipeline() {
 	glBindVertexArray(0)
 }
 
-// ---- shadow pipeline: unsupported on WebGL2, all no-ops ----
-
-func (r *Renderer_WebGL2) prepareShadowMapPipeline(bufferIndex uint32) {}
-
-func (r *Renderer_WebGL2) setShadowMapPipeline(doubleSided, invertFrontFace, useUV, useNormal, useTangent, useVertColor, useJoint0, useJoint1 bool, numVertices, vertAttrOffset uint32) {
-}
-
-func (r *Renderer_WebGL2) ReleaseShadowPipeline() {}
-
-func (r *Renderer_WebGL2) RenderShadowMapElements(mode PrimitiveMode, count, offset int) {}
-
-func (r *Renderer_WebGL2) SetShadowMapUniformI(name string, val int) {}
-
-func (r *Renderer_WebGL2) SetShadowMapUniformF(name string, values ...float32) {}
-
-func (r *Renderer_WebGL2) SetShadowMapUniformFv(name string, values []float32) {}
-
-func (r *Renderer_WebGL2) SetShadowMapUniformMatrix(name string, value []float32) {}
-
-func (r *Renderer_WebGL2) SetShadowMapUniformMatrix3(name string, value []float32) {}
-
-func (r *Renderer_WebGL2) SetShadowMapTexture(name string, tex Texture) {}
-
-func (r *Renderer_WebGL2) SetShadowFrameTexture(i uint32) {}
-
-func (r *Renderer_WebGL2) SetShadowFrameCubeTexture(i uint32) {}
-
 // ---- model pipeline ----
 
 func (r *Renderer_WebGL2) prepareModelPipeline(bufferIndex uint32, env *Environment) {
@@ -1231,6 +1233,11 @@ func (r *Renderer_WebGL2) prepareModelPipeline(bufferIndex uint32, env *Environm
 	glBindBuffer(gl_ARRAY_BUFFER, r.modelVertexBuffer[bufferIndex])
 	glBindBuffer(gl_ELEMENT_ARRAY_BUFFER, r.modelIndexBuffer[bufferIndex])
 
+	if r.shadowSize > 0 {
+		r.SetModelUniformI("depthPass", 0)
+		r.SetModelUniformI("shadowLight", r.shadowLight)
+		r.bindShadowDepth(r.shadowTexture)
+	}
 	if env != nil {
 		loc, unit := r.modelShader.uniforms["lambertianEnvSampler"], r.modelShader.textures["lambertianEnvSampler"]
 		glActiveTexture(uint32(gl_TEXTURE0 + unit))
