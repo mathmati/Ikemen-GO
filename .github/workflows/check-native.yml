@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: native-checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -86,6 +86,15 @@ jobs:
             mingw-w64-ucrt-x86_64-tools
             mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-libxmp
+      - name: Install unzip for the Vulkan SDK
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip --yes --no-progress
+          }
+          Get-Command unzip -ErrorAction Stop
+
       - name: Prepare Vulkan SDK
         # iOS uses the headers bundled with the Vulkan bindings and MoltenVK from its release.
         if: ${{ matrix.cfg.runner_os != 'ios' }}
