@@ -349,6 +349,12 @@ This helper serves the local test package and the GGPO signaling handler.
 It has no authentication or relay service. Keep it on loopback with trusted
 players. The ordinary Web build does not need this server.
 
+To check the package, run `node build/wasm/netplay/smoke.cjs` from the
+repository root with `playwright-core` and its Chromium browser installed
+(tested with Playwright 1.58.2). The test starts its own loopback server,
+delays input during a match, compares both players' checksums and results,
+then checks that both players can leave and play again in a new room.
+
 ---
 
 ## Assets required to run (desktop builds)
