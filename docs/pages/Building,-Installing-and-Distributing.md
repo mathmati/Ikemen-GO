@@ -8,6 +8,18 @@ Refer to the BUILDING.md file provided with the engine for detailed instructions
 
 The latest release version of Ikemen GO is available for download on the [releases page](https://github.com/ikemen-engine/Ikemen-GO/releases). For those who want to test experimental features (at the cost of possible unreported bugs), the nightly version can be found on the releases page [under the "nightly" tag](https://github.com/ikemen-engine/Ikemen-GO/releases/tag/nightly). Both versions of the engine comes with sample content, so it's ready to use right after extracting it.
 
+## <a name="web">Playing in a browser (nightly build only)</a>
+
+Build the [Web target](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/BUILDING.md#web-webassembly) and open the hosted page in a browser with WebAssembly and WebGL 2. The game runs locally in the tab. Click, tap or press a key to enable audio.
+
+Use the keyboard or a standard gamepad. On a touchscreen, the directional pad and six buttons use the default player-one keys. The gamepad button hides or restores the controls. The fullscreen button appears on supported devices.
+
+To try your own game, press **F8** or hide the touch controls and choose **Load game**. Select a ZIP containing a full game or just characters and stages. You can also drop the ZIP onto the page. An archive with its own `data/select.def` supplies the roster. Other packs extend the default roster. Choose **Reset to default game** to remove the installed archive.
+
+The browser stores the installed ZIP in IndexedDB and saves settings and progress in local storage for this site and path. Clearing site data removes them. Use content you trust.
+
+Browser netplay, FLAC and tracker music, and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
+
 ## <a name="installing_chars">Installing characters and stages</a>
 
 Extract downloaded characters into the `chars` directory and stages into the `stages` directory. Character and stages also have to be added into the `select.def` file (by default located in `data/select.def`, but the path can be changed by custom motifs, read below for more information).

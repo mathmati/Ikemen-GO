@@ -288,6 +288,46 @@ Same as Android: fork `ikemen-ios` and point the build to it with `IOS_APP_REPO`
 
 ---
 
+## Web (WebAssembly)
+
+Use the same Go toolchain as the native builds, plus Bash, Git and Python 3.
+The browser build uses WebGL 2 and Web Audio, so it skips the native SDL,
+FFmpeg and libxmp dependencies.
+
+Run both commands from the repository root.
+
+```bash
+./build/build.sh Web
+python3 bin/Ikemen_GO-Web/serve.py 8080
+```
+
+Open <http://127.0.0.1:8080/>. You can also serve the directory with
+`node bin/Ikemen_GO-Web/dev-server.mjs 8080`. Both development servers
+listen on the local machine by default.
+
+The first build clones [Ikemen-GO-Screenpack](https://github.com/ikemen-engine/Ikemen-GO-Screenpack)
+under `build/screenpack` and combines its runtime files with the engine's
+`data`, `external` and `font` directories. Subsequent builds reuse that checkout.
+Set `SCREENPACK_DIR` to use a different checkout.
+
+To package your own game, pass its directory as the second argument or set
+`CONTENT_DIR`. Supply a complete game with the directory layout of a desktop
+installation, including the scripts, fonts, motif, characters and stages.
+Use a clean copy containing only the files you want to publish.
+
+```bash
+./build/build.sh Web /path/to/game
+```
+
+Publish the contents of `bin/Ikemen_GO-Web/` on a static HTTPS server.
+Keep `ikemen.wasm` and the matching `wasm_exec.js` together. Serve the WASM
+file as `application/wasm`. HTTP byte ranges let the browser fetch characters
+and stages on demand. Hosts without range support send the full `content.zip`
+before startup. Browser use requires WebAssembly, WebGL 2, Web Audio and
+`DecompressionStream` with `deflate-raw` support.
+
+---
+
 ## Assets required to run (desktop builds)
 
 Place these folders **next to the executable or app bundle**:

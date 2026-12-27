@@ -1,3 +1,5 @@
+//go:build !js
+
 package main
 
 import (
@@ -250,35 +252,6 @@ func (w *Window) ResizeWindowed(width, height int) {
 		position := sdl.WINDOWPOS_CENTERED_MASK | int32(displayIndex)
 		w.Window.SetPosition(position, position)
 	}
-}
-
-// Where the render target appears in the window, scaled to fit.
-func (w *Window) GetScaledViewportSize() (float32, float32, float32, float32) {
-	winWidth, winHeight := w.GetDrawablePixelSize()
-	if !sys.cfg.Video.KeepAspect || winWidth <= 0 || winHeight <= 0 {
-		return 0, 0, float32(winWidth), float32(winHeight)
-	}
-	target := sys.renderTargetRect
-	view := sys.renderTargetView
-	scale := math.Min(float64(winWidth)/view[0], float64(winHeight)/view[1])
-	width, height := float64(target[2])*scale, float64(target[3])*scale
-	// Keep fractions: rounding would break exact pixel scaling (e.g. 3x at 720p).
-	return float32((float64(winWidth) - width) / 2), float32((float64(winHeight) - height) / 2),
-		float32(width), float32(height)
-}
-
-// The final image is clipped to this area so shaders and fades leave the black bars alone.
-func (w *Window) GetPresentationScissor() [4]int32 {
-	x, y, width, height := w.GetScaledViewportSize()
-	rect := sys.compositionViewport(true)
-	target := sys.renderTargetRect
-	sx, sy := float64(width)/float64(target[2]), float64(height)/float64(target[3])
-	x1 := int32(math.Round(float64(x) + float64(rect[0])*sx))
-	y1 := int32(math.Round(float64(y) + float64(rect[1])*sy))
-	x2 := int32(math.Round(float64(x) + float64(rect[0]+rect[2])*sx))
-	y2 := int32(math.Round(float64(y) + float64(rect[1]+rect[3])*sy))
-	dw, dh := w.GetDrawablePixelSize()
-	return intersectRect([4]int32{x1, y1, x2 - x1, y2 - y1}, [4]int32{0, 0, dw, dh})
 }
 
 // Tell SDL where the text box is on screen, so the IME candidate window appears next to it.

@@ -382,6 +382,13 @@ require_moltenvk() {
 
 # Main function.
 function main() {
+	# Web has no native dependencies or cgo initialization.
+	if [[ "$(tolower "$targetOS")" == "web" ]]; then
+		ensure_go_env
+		"$REPO_ROOT/$BUILDDIR/wasm/build_web.sh" "${2:-}"
+		return
+	fi
+
 	# Enable CGO.
 	export CGO_ENABLED=1
 
@@ -464,7 +471,7 @@ function main() {
 		;;
 		*)
 			echo "Unknown target: ${targetOS}"
-			echo "Valid targets: Win64 MacOS MacOSARM Linux LinuxARM Android iOS"
+			echo "Valid targets: Win64 MacOS MacOSARM Linux LinuxARM Android iOS Web"
 			exit 1
 		;;
 	esac

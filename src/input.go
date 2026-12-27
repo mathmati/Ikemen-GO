@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"regexp"
 	"runtime"
 	"slices"
 	"sort"
@@ -11,7 +12,6 @@ import (
 	"unicode"
 
 	mgl "github.com/go-gl/mathgl/mgl32"
-	"github.com/veandco/go-sdl2/sdl"
 )
 
 var ModAlt ModifierKey
@@ -100,18 +100,18 @@ func NewShortcutKey(key Key, ctrl, alt, shift bool) *ShortcutKey {
 
 func (sk ShortcutKey) Test(k Key, m ModifierKey) bool {
 	trgtMods := sk.Mod & ModCtrlAltShift
-	var expandCurr sdl.Keymod
-	if (m & sdl.KMOD_GUI) != 0 {
-		expandCurr |= sdl.KMOD_GUI
+	var expandCurr ModifierKey
+	if (m & KModGui) != 0 {
+		expandCurr |= KModGui
 	}
-	if (m & sdl.KMOD_CTRL) != 0 {
-		expandCurr |= sdl.KMOD_CTRL
+	if (m & KModCtrl) != 0 {
+		expandCurr |= KModCtrl
 	}
-	if (m & sdl.KMOD_ALT) != 0 {
-		expandCurr |= sdl.KMOD_ALT
+	if (m & KModAlt) != 0 {
+		expandCurr |= KModAlt
 	}
-	if (m & sdl.KMOD_SHIFT) != 0 {
-		expandCurr |= sdl.KMOD_SHIFT
+	if (m & KModShift) != 0 {
+		expandCurr |= KModShift
 	}
 
 	return k == sk.Key && trgtMods == expandCurr
@@ -281,17 +281,6 @@ var virtualControlAxis = [VC_Count][2]int8{
 	{3, -1}, {3, 1}, {2, -1}, {2, 1}, {-1, 0}, {-1, 0},
 }
 
-// SDL buttons behind the digital virtual controls of a recognized gamepad.
-var virtualControlButton = map[VirtualControl]sdl.GameControllerButton{
-	VC_DP_U: sdl.CONTROLLER_BUTTON_DPAD_UP, VC_DP_D: sdl.CONTROLLER_BUTTON_DPAD_DOWN,
-	VC_DP_L: sdl.CONTROLLER_BUTTON_DPAD_LEFT, VC_DP_R: sdl.CONTROLLER_BUTTON_DPAD_RIGHT,
-	VC_A: sdl.CONTROLLER_BUTTON_A, VC_B: sdl.CONTROLLER_BUTTON_B,
-	VC_X: sdl.CONTROLLER_BUTTON_X, VC_Y: sdl.CONTROLLER_BUTTON_Y,
-	VC_START: sdl.CONTROLLER_BUTTON_START, VC_BACK: sdl.CONTROLLER_BUTTON_BACK,
-	VC_LB: sdl.CONTROLLER_BUTTON_LEFTSHOULDER, VC_RB: sdl.CONTROLLER_BUTTON_RIGHTSHOULDER,
-	VC_LS: sdl.CONTROLLER_BUTTON_LEFTSTICK, VC_RS: sdl.CONTROLLER_BUTTON_RIGHTSTICK,
-}
-
 // Returns the control with this name, or VC_None.
 func parseVirtualControl(name string) VirtualControl {
 	name = strings.TrimSpace(name)
@@ -385,7 +374,7 @@ const (
 // Analog emulation bindings of keyboard setups, in keyboard frame axis bit order.
 var keyboardAxisNames = [keyboardAxisCount]string{"LS_X-", "LS_X+", "LS_Y-", "LS_Y+", "RS_X-", "RS_X+", "RS_Y-", "RS_Y+", "LT", "RT"}
 
-func (f InputFrame) isMenu() bool { return f&inputFrameKeyboard == inputFrameMenu }
+func (f InputFrame) isMenu() bool     { return f&inputFrameKeyboard == inputFrameMenu }
 func (f InputFrame) isKeyboard() bool { return f&inputFrameKeyboard == inputFrameKeyboard }
 
 func gamepadFrame(v VirtualFrame) InputFrame {
@@ -530,8 +519,8 @@ const (
 
 type menuFrame struct {
 	menu       bool // decoded from a menu event
-	escape  bool
-	capture bool
+	escape     bool
+	capture    bool
 	active     bool
 	moved      bool
 	buttons    uint16
@@ -578,14 +567,14 @@ func decodeMenuFrame(f InputFrame) menuFrame {
 // Menu input of a netplay or replay channel, read from its menu events. It
 // follows the synchronized UI clock and is copied with rollback state.
 type MenuChannel struct {
-	escape      int32 // frames Esc has been held
-	escapeTaken bool  // a menu already used this press, see the esc Lua function
-	capture     bool  // an input capture finished this frame
+	escape            int32 // frames Esc has been held
+	escapeTaken       bool  // a menu already used this press, see the esc Lua function
+	capture           bool  // an input capture finished this frame
 	captureGeneration uint16
 	captureReceived   uint16
-	mouse       MenuMouse
-	stepped     bool
-	frame       int32
+	mouse             MenuMouse
+	stepped           bool
+	frame             int32
 }
 
 func (c *MenuChannel) step(f InputFrame) {
@@ -967,19 +956,19 @@ func (device *InputDevice) defaultMapping() ControllerMapping {
 
 // A keyboard controller or a connected gamepad. IDs are never reused while the game runs.
 type InputDevice struct {
-	ID        int
-	Joy       int    // gamepad slot, -1 for a keyboard controller
-	Keyboard  string // keyboard controller ID, empty for gamepads
-	Name      string
-	GUID      string
-	Key       string // GUID plus serial/location hashes or an occurrence number, the write target
-	Setup     string // Button Setup in use
-	Raw       bool   // a gamepad missing from the controller database, read as a raw joystick
-	Connected bool
-	blocked   bool
-	frame     InputFrame // sampled by pollDevices
-	held      [VC_Count]int32
-	pressed   [VC_Count]bool
+	ID         int
+	Joy        int    // gamepad slot, -1 for a keyboard controller
+	Keyboard   string // keyboard controller ID, empty for gamepads
+	Name       string
+	GUID       string
+	Key        string // GUID plus serial/location hashes or an occurrence number, the write target
+	Setup      string // Button Setup in use
+	Raw        bool   // a gamepad missing from the controller database, read as a raw joystick
+	Connected  bool
+	blocked    bool
+	frame      InputFrame // sampled by pollDevices
+	held       [VC_Count]int32
+	pressed    [VC_Count]bool
 	buttonHeld [14]int32
 }
 
@@ -1247,13 +1236,13 @@ type MouseInput struct {
 	wheel   [2]int32
 	held    [len(mouseButtonNames)]int32
 	taken   [len(mouseButtonNames)]bool
-	active  bool // used last, so hints show mouse buttons
-	motion  bool // moved since the last frame
-	moved   bool // moved this frame
-	remote  bool // read from a synchronized menu packet
-	custom  bool // the screenpack cursor was in use last frame, so the system one stays hidden
+	active  bool  // used last, so hints show mouse buttons
+	motion  bool  // moved since the last frame
+	moved   bool  // moved this frame
+	remote  bool  // read from a synchronized menu packet
+	custom  bool  // the screenpack cursor was in use last frame, so the system one stays hidden
 	idle    int32 // frames since the mouse was last moved, clicked or scrolled
-	wasMenu bool // last frame was a menu, so leaving it hides the pointer at once
+	wasMenu bool  // last frame was a menu, so leaving it hides the pointer at once
 
 	// An action pressed by clicking what it selects, for one frame.
 	press       []string
@@ -1623,7 +1612,7 @@ func (t *TextInput) open(title, value string, maximum, deviceID int) error {
 	sys.keyInput = KeyUnknown
 	sys.esc, sys.escPending = false, false
 	sys.clearCommandBuffers()
-	sdl.StartTextInput()
+	startTextInput()
 	return nil
 }
 
@@ -1640,7 +1629,7 @@ func (t *TextInput) finish(accepted bool) {
 	if !accepted {
 		t.value = []rune(t.initial)
 	}
-	sdl.StopTextInput()
+	stopTextInput()
 	sys.keyInput = KeyUnknown
 	sys.esc, sys.escPending = false, false
 	sys.clearCommandBuffers()
@@ -2274,7 +2263,7 @@ type InputBuffer struct {
 	InputReader                            *InputReader
 	Bb, Db, Fb, Ub, Lb, Rb, Nb             int32 // Current state of buffer
 	ab, bb, cb, xb, yb, zb, sb, db, wb, mb int32
-	Bp, Dp, Fp, Up, Lp, Rp, Np             int32 // Previous state of buffer
+	Bp, Dp, Fp, Up, Lp, Rp, Np             int32           // Previous state of buffer
 	vb                                     [VC_Count]int32 // frames each virtual control is held, for motif actions
 	frame                                  InputFrame
 	ap, bp, cp, xp, yp, zp, sp, dp, wp, mp int32
@@ -4808,3 +4797,107 @@ func autoGenerateExtendedCommand(originalCmd *Command) *Command {
 	return &generatedCmd
 }
 */
+
+// Controller type used to pick glyph artwork. SDL knows common pads, the motif can match others by GUID or name.
+func (in *Input) GlyphPack(device *InputDevice, glyphs *ControllerGlyphsProperties) string {
+	if device == nil {
+		return "generic"
+	}
+	// A pack chosen for this device wins. An unknown name falls through to
+	// detection, which also covers a pack the current motif does not define.
+	if chosen := sys.cfg.controllerGlyphs(device); chosen != "" {
+		if set := glyphs.Controller[chosen]; set != nil && strings.EqualFold(set.Type, glyphDeviceType(device)) {
+			return chosen
+		}
+	}
+	if device.Joy < 0 {
+		return "keyboard"
+	}
+	if !in.IsJoystickPresent(device.Joy) {
+		return "generic"
+	}
+	if controller := glyphs.GUID[strings.ToLower(device.GUID)]; controller != "" {
+		return strings.ToLower(controller)
+	}
+	// Longest matching name wins, so "switch 2" beats "switch". Map order is
+	// random, so equal-length patterns are decided alphabetically.
+	name := strings.ToLower(in.GetJoystickName(device.Joy))
+	match, controller := "", ""
+	for pattern, candidate := range glyphs.Name {
+		if pattern == "" || !strings.Contains(name, strings.ToLower(pattern)) {
+			continue
+		}
+		if len(pattern) > len(match) || (len(pattern) == len(match) && pattern < match) {
+			match, controller = pattern, candidate
+		}
+	}
+	if controller != "" {
+		return strings.ToLower(controller)
+	}
+	if in.IsRawJoystick(device.Joy) {
+		return "generic"
+	}
+	return in.detectGlyphPack(device.Joy)
+}
+
+// Label printed on a face button. SDL reports them by position (A is the bottom button).
+// Follows SDL3's SDL_GetGamepadButtonLabel, which can replace this after the migration.
+func FaceLabel(style, token string) string {
+	var labels map[string]string
+	switch style {
+	case "axby":
+		labels = map[string]string{"B": "X", "X": "B"}
+	case "bayx":
+		labels = map[string]string{"A": "B", "B": "A", "X": "Y", "Y": "X"}
+	}
+	if label, ok := labels[token]; ok {
+		return label
+	}
+	return token
+}
+
+// Whether the backend can rumble the pad in this slot.
+func (input *Input) HasRumble(joy int) bool {
+	return input.IsJoystickPresent(joy) && input.controllerstate[joy] != nil && input.controllerstate[joy].HasRumble
+}
+
+func (input *Input) RumbleController(participant int, lo, hi uint16, ticks uint32) {
+	if sys.inRollback() || sys.replayFile != nil {
+		return
+	}
+	nc := sys.netConnection
+	if sys.rollback.session != nil {
+		nc = sys.rollback.netConnection
+	}
+	if nc != nil {
+		if participant != nc.locIn {
+			return
+		}
+		participant = 0
+	}
+	for _, id := range sys.inputs.participantDevices(participant) {
+		if device := sys.inputs.device(id); device != nil && device.Connected && device.Joy >= 0 && sys.cfg.rumbleEnabled(device) {
+			input.rumbleJoystick(device.Joy, lo, hi, ticks)
+		}
+	}
+}
+
+// Raw joystick inputs, as Controller Mapping stores them: BUTTON3, HAT0_UP (_DOWN, _LEFT, _RIGHT),
+// AXIS1- or AXIS1+. SDL reads a missing button, hat or axis as released.
+var rawControlPattern = regexp.MustCompile(`^(BUTTON[0-9]+|HAT[0-9]+_(UP|DOWN|LEFT|RIGHT)|AXIS[0-9]+[+-])$`)
+
+func isRawControl(token string) bool {
+	return rawControlPattern.MatchString(token)
+}
+
+// Starting Controller Mapping of a raw joystick, in VirtualControl order: the common
+// DirectInput layout. It is often wrong for a given pad, which is why the pad needs mapping.
+var defaultRawControllerMapping = ControllerMapping{
+	"HAT0_UP", "HAT0_DOWN", "HAT0_LEFT", "HAT0_RIGHT", // D-pad
+	"BUTTON0", "BUTTON1", "BUTTON2", "BUTTON3", // A, B, X, Y
+	"BUTTON9", "BUTTON8", // Start, Back
+	"BUTTON4", "BUTTON5", "BUTTON6", "BUTTON7", // LB, RB, LT, RT
+	"AXIS1-", "AXIS1+", "AXIS0-", "AXIS0+", // left stick up, down, left, right
+	"AXIS3-", "AXIS3+", "AXIS2-", "AXIS2+", // right stick up, down, left, right
+	"BUTTON10", "BUTTON11", // LS, RS
+}

@@ -1,3 +1,5 @@
+//go:build !js
+
 package main
 
 import (
@@ -7,7 +9,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -42,51 +43,20 @@ const (
 	KeyScrollLock = sdl.K_SCROLLLOCK
 )
 
+const (
+	KModGui   = ModifierKey(sdl.KMOD_GUI)
+	KModCtrl  = ModifierKey(sdl.KMOD_CTRL)
+	KModAlt   = ModifierKey(sdl.KMOD_ALT)
+	KModShift = ModifierKey(sdl.KMOD_SHIFT)
+)
+
 var KeyToStringLUT map[sdl.Keycode]string
 var StringToKeyLUT map[string]sdl.Keycode
 
 var input Input
 
-// Controller type used to pick glyph artwork. SDL knows common pads, the motif can match others by GUID or name.
-func (in *Input) GlyphPack(device *InputDevice, glyphs *ControllerGlyphsProperties) string {
-	if device == nil {
-		return "generic"
-	}
-	// A pack chosen for this device wins. An unknown name falls through to
-	// detection, which also covers a pack the current motif does not define.
-	if chosen := sys.cfg.controllerGlyphs(device); chosen != "" {
-		if set := glyphs.Controller[chosen]; set != nil && strings.EqualFold(set.Type, glyphDeviceType(device)) {
-			return chosen
-		}
-	}
-	if device.Joy < 0 {
-		return "keyboard"
-	}
-	if !in.IsJoystickPresent(device.Joy) {
-		return "generic"
-	}
-	if controller := glyphs.GUID[strings.ToLower(device.GUID)]; controller != "" {
-		return strings.ToLower(controller)
-	}
-	// Longest matching name wins, so "switch 2" beats "switch". Map order is
-	// random, so equal-length patterns are decided alphabetically.
-	name := strings.ToLower(in.GetJoystickName(device.Joy))
-	match, controller := "", ""
-	for pattern, candidate := range glyphs.Name {
-		if pattern == "" || !strings.Contains(name, strings.ToLower(pattern)) {
-			continue
-		}
-		if len(pattern) > len(match) || (len(pattern) == len(match) && pattern < match) {
-			match, controller = pattern, candidate
-		}
-	}
-	if controller != "" {
-		return strings.ToLower(controller)
-	}
-	if in.IsRawJoystick(device.Joy) {
-		return "generic"
-	}
-	switch in.controllers[device.Joy].Type() {
+func (in *Input) detectGlyphPack(joy int) string {
+	switch in.controllers[joy].Type() {
 	case sdl.CONTROLLER_TYPE_XBOX360:
 		return "xbox360"
 	case sdl.CONTROLLER_TYPE_XBOXONE:
@@ -135,22 +105,6 @@ func (in *Input) FaceStyle(joy int) string {
 		return "sony"
 	}
 	return "abxy"
-}
-
-// Label printed on a face button. SDL reports them by position (A is the bottom button).
-// Follows SDL3's SDL_GetGamepadButtonLabel, which can replace this after the migration.
-func FaceLabel(style, token string) string {
-	var labels map[string]string
-	switch style {
-	case "axby":
-		labels = map[string]string{"B": "X", "X": "B"}
-	case "bayx":
-		labels = map[string]string{"A": "B", "B": "A", "X": "Y", "Y": "X"}
-	}
-	if label, ok := labels[token]; ok {
-		return label
-	}
-	return token
 }
 
 func initLUTs() {
@@ -274,7 +228,6 @@ func initLUTs() {
 		sdl.K_RGUI:         "RGUI",
 	}
 
-
 	// Explicitly allocate the maps here
 	StringToKeyLUT = make(map[string]sdl.Keycode)
 
@@ -303,16 +256,16 @@ func NewModifierKey(ctrl, alt, shift bool) (mod sdl.Keymod) {
 	if ctrl {
 		// Convert Ctrl to Command (⌘) key for macOS if user prefers it
 		if runtime.GOOS == "darwin" && sys.cfg.Debug.MacOSUseCommandKey {
-			mod |= sdl.KMOD_GUI
+			mod |= KModGui
 		} else {
-			mod |= sdl.KMOD_CTRL
+			mod |= KModCtrl
 		}
 	}
 	if alt {
-		mod |= sdl.KMOD_ALT
+		mod |= KModAlt
 	}
 	if shift {
-		mod |= sdl.KMOD_SHIFT
+		mod |= KModShift
 	}
 	return
 }
@@ -435,32 +388,6 @@ func joystickHardwareIdentity(path string) (serial, location string) {
 	return
 }
 
-// Whether SDL can rumble the pad in this slot.
-func (input *Input) HasRumble(joy int) bool {
-	return input.IsJoystickPresent(joy) && input.controllerstate[joy] != nil && input.controllerstate[joy].HasRumble
-}
-
-func (input *Input) RumbleController(participant int, lo, hi uint16, ticks uint32) {
-	if sys.inRollback() || sys.replayFile != nil {
-		return
-	}
-	nc := sys.netConnection
-	if sys.rollback.session != nil {
-		nc = sys.rollback.netConnection
-	}
-	if nc != nil {
-		if participant != nc.locIn {
-			return
-		}
-		participant = 0
-	}
-	for _, id := range sys.inputs.participantDevices(participant) {
-		if device := sys.inputs.device(id); device != nil && device.Connected && device.Joy >= 0 && sys.cfg.rumbleEnabled(device) {
-			input.rumbleJoystick(device.Joy, lo, hi, ticks)
-		}
-	}
-}
-
 func (input *Input) rumbleJoystick(joy int, lo, hi uint16, ticks uint32) {
 	if !input.IsJoystickPresent(joy) || input.controllerstate[joy] == nil {
 		return
@@ -486,14 +413,6 @@ func (input *Input) rumbleJoystick(joy int, lo, hi uint16, ticks uint32) {
 			}
 		}
 	}
-}
-
-// Raw joystick inputs, as Controller Mapping stores them: BUTTON3, HAT0_UP (_DOWN, _LEFT, _RIGHT),
-// AXIS1- or AXIS1+. SDL reads a missing button, hat or axis as released.
-var rawControlPattern = regexp.MustCompile(`^(BUTTON[0-9]+|HAT[0-9]+_(UP|DOWN|LEFT|RIGHT)|AXIS[0-9]+[+-])$`)
-
-func isRawControl(token string) bool {
-	return rawControlPattern.MatchString(token)
 }
 
 var rawHatBits = map[string]sdl.JoystickHat{"UP": sdl.HAT_UP, "DOWN": sdl.HAT_DOWN, "LEFT": sdl.HAT_LEFT, "RIGHT": sdl.HAT_RIGHT}
@@ -562,14 +481,21 @@ func rawHeld(joy int) string {
 	return ""
 }
 
-// Starting Controller Mapping of a raw joystick, in VirtualControl order: the common
-// DirectInput layout. It is often wrong for a given pad, which is why the pad needs mapping.
-var defaultRawControllerMapping = ControllerMapping{
-	"HAT0_UP", "HAT0_DOWN", "HAT0_LEFT", "HAT0_RIGHT", // D-pad
-	"BUTTON0", "BUTTON1", "BUTTON2", "BUTTON3", // A, B, X, Y
-	"BUTTON9", "BUTTON8", // Start, Back
-	"BUTTON4", "BUTTON5", "BUTTON6", "BUTTON7", // LB, RB, LT, RT
-	"AXIS1-", "AXIS1+", "AXIS0-", "AXIS0+", // left stick up, down, left, right
-	"AXIS3-", "AXIS3+", "AXIS2-", "AXIS2+", // right stick up, down, left, right
-	"BUTTON10", "BUTTON11", // LS, RS
+// SDL buttons behind the digital virtual controls of a recognized gamepad.
+var virtualControlButton = map[VirtualControl]sdl.GameControllerButton{
+	VC_DP_U: sdl.CONTROLLER_BUTTON_DPAD_UP, VC_DP_D: sdl.CONTROLLER_BUTTON_DPAD_DOWN,
+	VC_DP_L: sdl.CONTROLLER_BUTTON_DPAD_LEFT, VC_DP_R: sdl.CONTROLLER_BUTTON_DPAD_RIGHT,
+	VC_A: sdl.CONTROLLER_BUTTON_A, VC_B: sdl.CONTROLLER_BUTTON_B,
+	VC_X: sdl.CONTROLLER_BUTTON_X, VC_Y: sdl.CONTROLLER_BUTTON_Y,
+	VC_START: sdl.CONTROLLER_BUTTON_START, VC_BACK: sdl.CONTROLLER_BUTTON_BACK,
+	VC_LB: sdl.CONTROLLER_BUTTON_LEFTSHOULDER, VC_RB: sdl.CONTROLLER_BUTTON_RIGHTSHOULDER,
+	VC_LS: sdl.CONTROLLER_BUTTON_LEFTSTICK, VC_RS: sdl.CONTROLLER_BUTTON_RIGHTSTICK,
 }
+
+func configureControllers() {
+	sdl.SetHint(sdl.HINT_ACCELEROMETER_AS_JOYSTICK, "0")
+	// Face buttons by position on every pad, as in SDL3. Nintendo pads would otherwise swap A/B and X/Y.
+	sdl.SetHint(sdl.HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0")
+}
+func startTextInput() { sdl.StartTextInput() }
+func stopTextInput()  { sdl.StopTextInput() }
