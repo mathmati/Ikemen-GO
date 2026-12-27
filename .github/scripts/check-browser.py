@@ -23,6 +23,7 @@ class Check(Handler):
     def do_GET(self):
         if self.path != "/":
             return super().do_GET()
+        print("Loading the test page", flush=True)
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.send_header("Content-Length", str(len(index)))
@@ -52,6 +53,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Check) as server:
     elif target == "macos":
         subprocess.run(["open", "-a", "Safari", url], check=True)
     elif target == "android":
+        # Configure the disposable emulator only. A phone keeps its normal browser settings.
+        if subprocess.check_output(["adb", "shell", "getprop", "ro.kernel.qemu"]).strip() == b"1":
+            for command in [
+                "wm dismiss-keyguard",
+                "am force-stop com.android.chrome",
+                "am set-debug-app --persistent com.android.chrome",
+                "echo 'chrome --disable-fre --no-first-run --no-default-browser-check "
+                "--disable-search-engine-choice-screen --enable-unsafe-swiftshader "
+                "--ignore-gpu-blocklist' > /data/local/tmp/chrome-command-line",
+            ]:
+                subprocess.run(["adb", "shell", command], check=True)
         endpoint = "tcp:" + port
         subprocess.run(["adb", "reverse", endpoint, endpoint], check=True)
         subprocess.run(["adb", "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", url, "com.android.chrome"], check=True)
@@ -61,4 +73,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Check) as server:
     while Check.result is None and time.monotonic() < deadline:
         server.handle_request()
     if Check.result != "pass":
+        if target == "android":
+            activity = subprocess.check_output(["adb", "shell", "dumpsys", "activity", "activities"], text=True)
+            for line in activity.splitlines():
+                if "ResumedActivity" in line or "topResumedActivity" in line:
+                    print(line)
         raise SystemExit(Check.result or "Browser check timed out")

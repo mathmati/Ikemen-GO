@@ -57,7 +57,4 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: |
-            adb shell am set-debug-app --persistent com.android.chrome
-            adb shell "echo 'chrome --no-first-run --no-default-browser-check --enable-unsafe-swiftshader' > /data/local/tmp/chrome-command-line"
-            python3 .github/scripts/check-browser.py android
+          script: python3 .github/scripts/check-browser.py android
