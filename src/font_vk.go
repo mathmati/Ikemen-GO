@@ -57,9 +57,7 @@ func (r *FontRenderer_VK) Init(rendererVk interface{}) {
 	if err != nil {
 		panic(err)
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := renderer.CreateShader(renderer.device, VertShader2)
+	vertShader, err := renderer.CreateShader(renderer.device, VertShader)
 	if err != nil {
 		panic(err)
 	}
@@ -69,9 +67,7 @@ func (r *FontRenderer_VK) Init(rendererVk interface{}) {
 	if err != nil {
 		panic(err)
 	}
-	FragShader2 := make([]uint32, len(FragShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), FragShader)
-	fragShader, err := renderer.CreateShader(renderer.device, FragShader2)
+	fragShader, err := renderer.CreateShader(renderer.device, FragShader)
 	if err != nil {
 		panic(err)
 	}

@@ -650,12 +650,11 @@ func (r *Renderer_VK) swapInAsHostVisible(t *Texture_VK) error {
 	rowSize := int(t.width) * int(bytesPerPixel)
 	srcSlice := t.hostBackingBuffer
 
-	dstPtr := uintptr(mappedData) + uintptr(subresourceLayout.Offset)
+	dstBase := unsafe.Add(mappedData, uintptr(subresourceLayout.Offset))
 	for y := int32(0); y < t.height; y++ {
 		srcOffset := int(y) * rowSize
-		dstRow := unsafe.Slice((*byte)(unsafe.Pointer(dstPtr)), rowPitch)
-		copy(dstRow[:rowSize], srcSlice[srcOffset:srcOffset+rowSize])
-		dstPtr += uintptr(rowPitch)
+		dstRow := unsafe.Slice((*byte)(unsafe.Add(dstBase, int(y)*rowPitch)), rowSize)
+		copy(dstRow, srcSlice[srcOffset:srcOffset+rowSize])
 	}
 
 	vk.UnmapMemory(r.device, newAlloc.deviceMemory)

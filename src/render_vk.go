@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"embed" // Support for go:embed resources
+	"encoding/binary"
 	"fmt"
 	"io"
 	"math"
@@ -386,12 +387,12 @@ func (r *Renderer_VK) uploadHostVisibleData(t *Texture_VK, data []byte, x, y, wi
 	defer vk.UnmapMemory(r.device, t.allocation.deviceMemory)
 
 	// Copy data row by row using the actual row pitch
-	dstBase := uintptr(mappedData)
 	srcRowBytes := int(uint32(width) * bytesPerPixel)
 	for row := int32(0); row < height; row++ {
-		dstOffset := dstBase + uintptr((y+row)*int32(rowPitch)+x*int32(bytesPerPixel))
+		dstOffset := uintptr(y+row)*uintptr(rowPitch) + uintptr(x)*uintptr(bytesPerPixel)
 		srcOffset := int(row) * srcRowBytes
-		vk.Memcopy(unsafe.Pointer(dstOffset), data[srcOffset:srcOffset+srcRowBytes])
+		dstRow := unsafe.Slice((*byte)(unsafe.Add(mappedData, dstOffset)), srcRowBytes)
+		copy(dstRow, data[srcOffset:srcOffset+srcRowBytes])
 	}
 
 	// Flush if not HOST_COHERENT (safety measure; in practice HOST_VISIBLE+HOST_COHERENT is expected)
@@ -3121,12 +3122,6 @@ func (r *Renderer_VK) CreateSwapchainRenderPass(sweapchain *VulkanSwapchainInfo)
 	return renderInfo, nil
 }
 
-type sliceHeader struct {
-	Data uintptr
-	Len  int
-	Cap  int
-}
-
 // Sprite and custom sprite shaders share one layout, so both compile from sprite.frag.glsl as is
 func (r *Renderer_VK) createSpritePipelineLayout(program *VulkanProgramInfo) {
 	// 0: Vert UBO, 1: Frag UBO, 2: tex, 3: pal, 4: GrabPass, 5: tex1, 6: tex2
@@ -3199,9 +3194,7 @@ func (r *Renderer_VK) CreateSpriteProgram() (*VulkanProgramInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := r.CreateShader(r.device, VertShader2)
+	vertShader, err := r.CreateShader(r.device, VertShader)
 	if err != nil {
 		return nil, err
 	}
@@ -3211,9 +3204,7 @@ func (r *Renderer_VK) CreateSpriteProgram() (*VulkanProgramInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	FragShader2 := make([]uint32, len(FragShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), FragShader)
-	fragShader, err := r.CreateShader(r.device, FragShader2)
+	fragShader, err := r.CreateShader(r.device, FragShader)
 	if err != nil {
 		return nil, err
 	}
@@ -3507,9 +3498,7 @@ func (r *Renderer_VK) CreateShadowMapProgram() (*VulkanProgramInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := r.CreateShader(r.device, VertShader2)
+	vertShader, err := r.CreateShader(r.device, VertShader)
 	if err != nil {
 		return nil, err
 	}
@@ -3518,9 +3507,7 @@ func (r *Renderer_VK) CreateShadowMapProgram() (*VulkanProgramInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	FragShader2 := make([]uint32, len(FragShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), FragShader)
-	fragShader, err := r.CreateShader(r.device, FragShader2)
+	fragShader, err := r.CreateShader(r.device, FragShader)
 	if err != nil {
 		return nil, err
 	}
@@ -3963,9 +3950,7 @@ func (r *Renderer_VK) CreateModelProgram() (*VulkanProgramInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := r.CreateShader(r.device, VertShader2)
+	vertShader, err := r.CreateShader(r.device, VertShader)
 	if err != nil {
 		return nil, err
 	}
@@ -3975,9 +3960,7 @@ func (r *Renderer_VK) CreateModelProgram() (*VulkanProgramInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	FragShader2 := make([]uint32, len(FragShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), FragShader)
-	fragShader, err := r.CreateShader(r.device, FragShader2)
+	fragShader, err := r.CreateShader(r.device, FragShader)
 	if err != nil {
 		return nil, err
 	}
@@ -4592,17 +4575,13 @@ func (r *Renderer_VK) CreateFullScreenShaderProgram(externalShaders [][][]byte) 
 	} else {
 		pipelineCreateInfos = make([]vk.GraphicsPipelineCreateInfo, 0, len(externalShaders[0])+1)
 		for i := range externalShaders[0] {
-			VertShader2 := make([]uint32, len(externalShaders[0][i])/4)
-			vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), externalShaders[0][i])
-			vertShader, err := r.CreateShader(r.device, VertShader2)
+			vertShader, err := r.CreateShader(r.device, externalShaders[0][i])
 			if err != nil {
 				return nil, err
 			}
 			defer vk.DestroyShaderModule(r.device, vertShader, nil)
 
-			FragShader2 := make([]uint32, len(externalShaders[1][i])/4)
-			vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), externalShaders[1][i])
-			fragShader, err := r.CreateShader(r.device, FragShader2)
+			fragShader, err := r.CreateShader(r.device, externalShaders[1][i])
 			if err != nil {
 				return nil, err
 			}
@@ -4642,9 +4621,7 @@ func (r *Renderer_VK) CreateFullScreenShaderProgram(externalShaders [][][]byte) 
 	if err != nil {
 		return nil, err
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := r.CreateShader(r.device, VertShader2)
+	vertShader, err := r.CreateShader(r.device, VertShader)
 	if err != nil {
 		return nil, err
 	}
@@ -4654,9 +4631,7 @@ func (r *Renderer_VK) CreateFullScreenShaderProgram(externalShaders [][][]byte) 
 	if err != nil {
 		return nil, err
 	}
-	FragShader2 := make([]uint32, len(FragShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), FragShader)
-	fragShader, err := r.CreateShader(r.device, FragShader2)
+	fragShader, err := r.CreateShader(r.device, FragShader)
 	if err != nil {
 		return nil, err
 	}
@@ -4709,9 +4684,7 @@ func (r *Renderer_VK) CreatePanoramaToCubeMapProgram() (*VulkanProgramInfo, erro
 	if err != nil {
 		return nil, err
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := r.CreateShader(r.device, VertShader2)
+	vertShader, err := r.CreateShader(r.device, VertShader)
 	if err != nil {
 		return nil, err
 	}
@@ -4721,9 +4694,7 @@ func (r *Renderer_VK) CreatePanoramaToCubeMapProgram() (*VulkanProgramInfo, erro
 	if err != nil {
 		return nil, err
 	}
-	FragShader2 := make([]uint32, len(FragShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), FragShader)
-	fragShader, err := r.CreateShader(r.device, FragShader2)
+	fragShader, err := r.CreateShader(r.device, FragShader)
 	if err != nil {
 		return nil, err
 	}
@@ -4950,9 +4921,7 @@ func (r *Renderer_VK) CreateCubemapFilteringProgram() (*VulkanProgramInfo, error
 	if err != nil {
 		return nil, err
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := r.CreateShader(r.device, VertShader2)
+	vertShader, err := r.CreateShader(r.device, VertShader)
 	if err != nil {
 		return nil, err
 	}
@@ -4962,9 +4931,7 @@ func (r *Renderer_VK) CreateCubemapFilteringProgram() (*VulkanProgramInfo, error
 	if err != nil {
 		return nil, err
 	}
-	FragShader2 := make([]uint32, len(FragShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), FragShader)
-	fragShader, err := r.CreateShader(r.device, FragShader2)
+	fragShader, err := r.CreateShader(r.device, FragShader)
 	if err != nil {
 		return nil, err
 	}
@@ -5200,9 +5167,7 @@ func (r *Renderer_VK) CreateLutProgram() (*VulkanProgramInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := r.CreateShader(r.device, VertShader2)
+	vertShader, err := r.CreateShader(r.device, VertShader)
 	if err != nil {
 		return nil, err
 	}
@@ -5212,9 +5177,7 @@ func (r *Renderer_VK) CreateLutProgram() (*VulkanProgramInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	FragShader2 := make([]uint32, len(FragShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), FragShader)
-	fragShader, err := r.CreateShader(r.device, FragShader2)
+	fragShader, err := r.CreateShader(r.device, FragShader)
 	if err != nil {
 		return nil, err
 	}
@@ -5511,8 +5474,17 @@ func (r *Renderer_VK) CreateDescriptorPool() {
 	r.renderTargets[0].descriptorSet = descriptorSets[0]
 	r.renderTargets[1].descriptorSet = descriptorSets[1]
 }
-func (r *Renderer_VK) CreateShader(device vk.Device, data []uint32) (vk.ShaderModule, error) {
+func (r *Renderer_VK) CreateShader(device vk.Device, code []byte) (vk.ShaderModule, error) {
 	var module vk.ShaderModule
+	if len(code) == 0 || len(code)%4 != 0 {
+		return module, fmt.Errorf("invalid SPIR-V shader size: %d bytes", len(code))
+	}
+
+	// Vulkan takes aligned words, including for shaders supplied as byte slices.
+	data := make([]uint32, len(code)/4)
+	for i := range data {
+		data[i] = binary.NativeEndian.Uint32(code[i*4:])
+	}
 
 	shaderModuleCreateInfo := vk.ShaderModuleCreateInfo{
 		SType:    vk.StructureTypeShaderModuleCreateInfo,
@@ -6409,13 +6381,11 @@ func (r *Renderer_VK) TransitionToSwappedOut(t *Texture_VK) error {
 
 	// Copy row by row using the actual row pitch from the subresource layout
 	rowPitch := int(subresourceLayout.RowPitch)
-	srcPtr := uintptr(data)
+	rowSize := int(t.width) * int(bytesPerPixel)
 	for y := int32(0); y < t.height; y++ {
-		rowSize := int(t.width) * int(bytesPerPixel)
-		srcRow := unsafe.Slice((*byte)(unsafe.Pointer(srcPtr)), rowPitch)
+		srcRow := unsafe.Slice((*byte)(unsafe.Add(data, int(y)*rowPitch)), rowSize)
 		dstOffset := int(y) * rowSize
-		copy(t.hostBackingBuffer[dstOffset:dstOffset+rowSize], srcRow[:rowSize])
-		srcPtr += uintptr(rowPitch)
+		copy(t.hostBackingBuffer[dstOffset:dstOffset+rowSize], srcRow)
 	}
 
 	// Unmap before freeing the allocation
@@ -8065,7 +8035,6 @@ func (r *Renderer_VK) FlushDescriptors(programInfo *VulkanProgramInfo, cmd vk.Co
 }
 
 func (r *Renderer_VK) SetVertexData(values ...float32) {
-	const m = 0x7fffffff
 	bufferIndex := int(r.vertexBufferOffset) / int(r.vertexBuffers[0].size)
 	offset := r.vertexBufferOffset % r.vertexBuffers[0].size
 	if (int(offset) + len(values)*4) > int(r.vertexBuffers[0].size) {
@@ -8093,12 +8062,12 @@ func (r *Renderer_VK) SetVertexData(values ...float32) {
 	if offset == 0 {
 		vk.CmdBindVertexBuffers(r.commandBuffers[0], 0, 1, []vk.Buffer{r.vertexBuffers[bufferIndex].buffer}, []vk.DeviceSize{0})
 	}
-	vk.Memcopy(unsafe.Pointer(uintptr(r.vertexBuffers[bufferIndex].data)+offset), (*[m]byte)(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&values)).Data))[:len(values)*4])
+	dst := unsafe.Add(r.vertexBuffers[bufferIndex].data, offset)
+	copy(unsafe.Slice((*float32)(dst), len(values)), values)
 	r.vertexBufferOffset += uintptr(len(values) * 4)
 }
 
 func (r *Renderer_VK) SetVertexData2(cmd vk.CommandBuffer, values ...float32) {
-	const m = 0x7fffffff
 	bufferIndex := int(r.vertexBufferOffset) / int(r.vertexBuffers[0].size)
 	offset := r.vertexBufferOffset % r.vertexBuffers[bufferIndex].size
 	if (int(offset) + len(values)*4) > int(r.vertexBuffers[0].size) {
@@ -8126,7 +8095,8 @@ func (r *Renderer_VK) SetVertexData2(cmd vk.CommandBuffer, values ...float32) {
 	if offset == 0 {
 		vk.CmdBindVertexBuffers(cmd, 0, 1, []vk.Buffer{r.vertexBuffers[bufferIndex].buffer}, []vk.DeviceSize{0})
 	}
-	vk.Memcopy(unsafe.Pointer(uintptr(r.vertexBuffers[bufferIndex].data)+offset), (*[m]byte)(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&values)).Data))[:len(values)*4])
+	dst := unsafe.Add(r.vertexBuffers[bufferIndex].data, offset)
+	copy(unsafe.Slice((*float32)(dst), len(values)), values)
 	r.vertexBufferOffset += uintptr(len(values) * 4)
 }
 
@@ -8189,8 +8159,7 @@ func (r *Renderer_VK) SetModelIndexData(bufferIndex uint32, values ...uint32) {
 	}
 	var stagingData unsafe.Pointer
 	vk.MapMemory(r.device, stagingBufferMemory, 0, vk.DeviceSize(r.modelIndexBuffers[bufferIndex].size), 0, &stagingData)
-	const m = 0x7fffffff
-	vk.Memcopy(stagingData, (*[m]byte)(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&values)).Data))[:r.modelIndexBuffers[bufferIndex].size])
+	copy(unsafe.Slice((*uint32)(stagingData), len(values)), values)
 	r.poolMutex.Lock()
 	cmd := r.BeginSingleTimeCommands()
 	r.poolMutex.Unlock()
@@ -9916,17 +9885,13 @@ func (r *Renderer_VK) createCustomSpriteProgram(fragSpv []byte) (*VulkanProgramI
 	if err != nil {
 		return nil, err
 	}
-	VertShader2 := make([]uint32, len(VertShader)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&VertShader2)).Data), VertShader)
-	vertShader, err := r.CreateShader(r.device, VertShader2)
+	vertShader, err := r.CreateShader(r.device, VertShader)
 	if err != nil {
 		return nil, err
 	}
 	defer vk.DestroyShaderModule(r.device, vertShader, nil)
 
-	FragShader2 := make([]uint32, len(fragSpv)/4)
-	vk.Memcopy(unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&FragShader2)).Data), fragSpv)
-	fragShader, err := r.CreateShader(r.device, FragShader2)
+	fragShader, err := r.CreateShader(r.device, fragSpv)
 	if err != nil {
 		return nil, err
 	}
