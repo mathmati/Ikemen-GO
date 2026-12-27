@@ -107,6 +107,7 @@ func (s *JSSpeaker) Init(sampleRate beep.SampleRate, bufferSize int) error {
 		s.tryResume()
 		return nil
 	})
+	js.Global().Set("__ikemenAudioContext", s.ctx)
 	js.Global().Set("__ikemenResumeAudio", s.resumeHook)
 	s.tryResume()
 

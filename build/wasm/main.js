@@ -12,6 +12,8 @@ window.__ikemenBootLog = [];
 	const bar = document.getElementById("progress-bar");
 	const status = document.getElementById("status");
 	const errorBox = document.getElementById("error");
+	const events = new AbortController();
+	window.__ikemenEventSignal = events.signal;
 
 	function setStatus(text) { status.textContent = text; }
 	function setProgress(frac) { bar.style.width = Math.round(frac * 100) + "%"; }
@@ -103,7 +105,22 @@ window.__ikemenBootLog = [];
 		overlay.classList.add("hidden");
 		showControlsHint();
 		let exitCode = 0;
-		go.exit = (code) => { exitCode = code; };
+		go.exit = (code) => {
+			exitCode = code;
+			// Lua can exit directly, bypassing the engine's normal shutdown.
+			events.abort();
+			delete window.__ikemenEventSignal;
+			delete window.__ikemenResumeAudio;
+			const audio = window.__ikemenAudioContext;
+			delete window.__ikemenAudioContext;
+			if (audio && audio.state !== "closed") audio.close().catch(() => {});
+			// Go 1.27's wasm_exec.js can leave a pending timer after os.Exit.
+			const timers = go._scheduledTimeouts;
+			if (timers instanceof Map) {
+				for (const timer of timers.values()) clearTimeout(timer);
+				timers.clear();
+			}
+		};
 		await go.run(result.instance); // resolves on normal exit, throws on panic/trap
 		const msg = "Engine exited with code " + exitCode;
 		window.__ikemenBootLog.push(msg);
@@ -117,8 +134,8 @@ window.__ikemenBootLog = [];
 	// Autoplay policy: resume WebAudio on the first user gesture. The Go side
 	// (audio_js.go) registers window.__ikemenResumeAudio once audio is up.
 	const resumeAudio = () => { if (window.__ikemenResumeAudio) window.__ikemenResumeAudio(); };
-	window.addEventListener("pointerdown", resumeAudio);
-	window.addEventListener("keydown", resumeAudio);
+	window.addEventListener("pointerdown", resumeAudio, { signal: events.signal });
+	window.addEventListener("keydown", resumeAudio, { signal: events.signal });
 
 	// Build stamp (written by build/wasm/build_web.sh at package time): shown in the
 	// footer; loader.js "Check for updates" compares it against a fresh fetch.

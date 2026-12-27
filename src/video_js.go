@@ -159,7 +159,7 @@ func (bgv *bgVideo) installGestureHook() {
 	}
 	bgv.hookOn = true
 	window := js.Global()
-	opts := map[string]interface{}{"once": true}
+	opts := map[string]interface{}{"once": true, "signal": window.Get("__ikemenEventSignal")}
 	window.Call("addEventListener", "pointerdown", bgv.gestureCb, opts)
 	window.Call("addEventListener", "keydown", bgv.gestureCb, opts)
 }

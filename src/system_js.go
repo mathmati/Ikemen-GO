@@ -147,10 +147,11 @@ func (w *Window) registerEventListeners() {
 		push(jsEvent{kind: 3})
 		return nil
 	})
-	global.Call("addEventListener", "keydown", keydown)
-	global.Call("addEventListener", "keyup", keyup)
-	global.Call("addEventListener", "paste", paste)
-	global.Call("addEventListener", "blur", blur)
+	opts := map[string]any{"signal": global.Get("__ikemenEventSignal")}
+	global.Call("addEventListener", "keydown", keydown, opts)
+	global.Call("addEventListener", "keyup", keyup, opts)
+	global.Call("addEventListener", "paste", paste, opts)
+	global.Call("addEventListener", "blur", blur, opts)
 	w.jsFuncs = append(w.jsFuncs, keydown, keyup, paste, blur)
 }
 
