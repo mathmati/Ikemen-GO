@@ -1,0 +1,63 @@
+name: Browser compatibility
+on:
+  push:
+    branches: [web-option-mobile-checks]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    if: github.repository == 'mathmati/Ikemen-GO'
+    runs-on: macos-15
+    name: Safari on ${{ matrix.target }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [macos, ios]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: ./build/build.sh Web
+      - name: Boot an available iPhone simulator
+        if: matrix.target == 'ios'
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if "iOS-" in k for d in v if "iPhone" in d["name"]))')
+          xcrun simctl bootstatus "$udid" -b
+          open -a Simulator --args -CurrentDeviceUDID "$udid"
+      - name: Test the packaged game
+        run: python3 .github/scripts/check-browser.py ${{ matrix.target }}
+
+  android:
+    if: github.repository == 'mathmati/Ikemen-GO'
+    runs-on: ubuntu-24.04
+    name: Chrome on Android emulator
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: ./build/build.sh Web
+      - name: Allow the runner to use hardware virtualization
+        run: sudo chown "$(whoami)" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell am set-debug-app --persistent com.android.chrome
+            adb shell "echo 'chrome --no-first-run --no-default-browser-check --enable-unsafe-swiftshader' > /data/local/tmp/chrome-command-line"
+            python3 .github/scripts/check-browser.py android
