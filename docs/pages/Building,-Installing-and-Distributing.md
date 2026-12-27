@@ -18,7 +18,7 @@ To try your own game, press **F8** or hide the touch controls and choose **Load 
 
 The browser stores the installed ZIP in IndexedDB and saves settings and progress in local storage for this site and path. Clearing site data removes them. Use content you trust.
 
-Browser netplay, FLAC and tracker music, and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
+The browser plays FLAC background music using the same decoder as the native builds. Browser netplay, tracker music and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
 
 ## <a name="installing_chars">Installing characters and stages</a>
 
