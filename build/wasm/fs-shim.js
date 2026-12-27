@@ -900,6 +900,24 @@
 		return { files: count, bytes: total };
 	}
 
+	// Compare the effective files after overlays. Lazy entries already carry
+	// their ZIP checksums, so checking a room doesn't fetch the whole roster.
+	globalThis.gameContentID = async function (mountPoint) {
+		const files = [];
+		(function walk(dir, prefix) {
+			for (const [name, node] of dir.children) {
+				if (!prefix && name.toLowerCase() === "save") continue;
+				const path = prefix + name;
+				if (node.type === "dir") walk(node, path + "/");
+				else files.push([path, node.size, node.lazy?.crc ?? crc32(fileData(node))]);
+			}
+		})(getNode(mountPoint).node, "");
+		files.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+		const data = new TextEncoder().encode(JSON.stringify(files));
+		const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+		return Array.from(hash, b => b.toString(16).padStart(2, "0")).join("");
+	};
+
 	// Overwrite unconditionally: wasm_exec.js may have installed its ENOSYS
 	// stubs already (script order is not guaranteed), and it resolves
 	// globalThis.fs lazily at call time.

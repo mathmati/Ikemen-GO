@@ -2,6 +2,7 @@
 "use strict";
 
 window.__ikemenLobby = async function (setStatus) {
+	const content = await gameContentID("/ikemen");
 	const overlay = document.getElementById("overlay");
 	const panel = document.createElement("section");
 	panel.style.cssText = "display:grid;gap:12px;max-width:min(360px,90vw);text-align:center";
@@ -33,10 +34,10 @@ window.__ikemenLobby = async function (setStatus) {
 	overlay.append(restart);
 
 	const host = room === "";
-	const pc = new RTCPeerConnection({iceServers: []});
+	let pc;
 	const abort = new AbortController();
 	const channels = {};
-	let id = room;
+	let id;
 	let deleted = false;
 	let stopped = false;
 	let active = false;
@@ -58,6 +59,9 @@ window.__ikemenLobby = async function (setStatus) {
 		for (;;) {
 			const response = await fetch(path, options);
 			if (response.ok) return response.text();
+			if (response.status === 404 && path.startsWith("/lobby/join?")) {
+				throw Error("No room found for these game files. Check the room code and load the same game as the host.");
+			}
 			if (!poll || response.status !== 404) throw Error("Lobby request failed (" + response.status + ")");
 			await pause();
 		}
@@ -74,6 +78,7 @@ window.__ikemenLobby = async function (setStatus) {
 		clearTimeout(timeout);
 		abort.abort();
 		removeLobby();
+		if (!pc) return;
 		const ports = Object.values(channels);
 		for (const port of ports) port.listen(null);
 		for (const port of ports) port.dc.close();
@@ -134,18 +139,27 @@ window.__ikemenLobby = async function (setStatus) {
 	try {
 		setStatus(host ? "Creating room…" : "Joining room…");
 		let player;
+		// Keep the visible code short. Different file sets cannot join the
+		// same GGPO lobby or start the WebRTC offer exchange.
 		if (host) {
-			id = await request("/lobby/host", "");
-			panel.querySelector("output").textContent = id;
+			const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+			const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), n => letters[n % letters.length]).join("");
+			id = await request("/lobby/hostWithId?id=" + code + "-" + content, "");
+			panel.querySelector("output").textContent = code;
 			setStatus("Enter this room code in the other browser.");
-			pc.ondatachannel = event => register(event.channel);
 			while (!player) {
 				const ids = JSON.parse(await request("/lobby/unregisteredPlayers?id=" + encodeURIComponent(id)));
 				player = ids[0];
 				if (!player) await pause();
 			}
 		} else {
+			id = room + "-" + content;
 			player = JSON.parse(await request("/lobby/join?id=" + encodeURIComponent(id)));
+		}
+		pc = new RTCPeerConnection({iceServers: []});
+		if (host) {
+			pc.ondatachannel = event => register(event.channel);
+		} else {
 			register(pc.createDataChannel("ikemen-control"));
 			register(pc.createDataChannel("ggpo", {ordered: false, maxRetransmits: 0}));
 		}
