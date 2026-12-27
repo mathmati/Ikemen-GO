@@ -2,6 +2,7 @@ name: Check native builds
 on:
   push:
     branches: [web-option-native-checks]
+    paths-ignore: ['.github/workflows/check-*.yml']
   workflow_dispatch:
 
 permissions:

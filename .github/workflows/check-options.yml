@@ -1,0 +1,67 @@
+name: Linux option checks
+on:
+  push:
+    branches: [web-option-native-checks]
+    paths: [.github/workflows/check-options.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  options:
+    if: github.repository == 'mathmati/Ikemen-GO'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      # Keep each revision in its own checkout. Only the build dependencies are shared.
+      - uses: actions/checkout@v7
+        with:
+          ref: 7d3dfde32a7f46273c7552f9d81f528ca65f27a2
+          path: maintenance
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 2b9e6240ab2321eb3731175b6c11e13a5735063e
+          path: flac
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: a7edff552b3923c14b92c7c24524e03e4c8646a8
+          path: input
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: maintenance/go.mod
+          cache-dependency-path: '*/go.sum'
+      - uses: humbletim/setup-vulkan-sdk@v1.2.1
+        with:
+          vulkan-query-version: 1.4.304.1
+          vulkan-components: Vulkan-Headers, Vulkan-Loader
+          vulkan-use-cache: true
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libgl1-mesa-dev xorg-dev libgtk-3-dev \
+            build-essential pkg-config git yasm nasm curl ca-certificates libxmp-dev libsdl2-dev
+      - name: Build the independent maintenance revision and prepare FFmpeg
+        working-directory: maintenance
+        env:
+          BUILD_FFMPEG: 'yes'
+          BUILD_SDL2: 'no'
+        run: |
+          cp LICENCE.txt LICENSES.txt
+          ./build/build.sh Linux
+          export PKG_CONFIG_PATH="$PWD/build/ffmpeg/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+          libs="libavformat libavcodec libavutil libswscale libswresample libavfilter libxmp sdl2"
+          echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH" >> "$GITHUB_ENV"
+          echo "CGO_CFLAGS=$(pkg-config --cflags $libs)" >> "$GITHUB_ENV"
+          echo "CGO_LDFLAGS=$(pkg-config --libs $libs) -lpthread -lm -ldl -lz" >> "$GITHUB_ENV"
+      - name: Compile FLAC
+        run: go -C flac build -mod=readonly -trimpath -o "$RUNNER_TEMP/flac" ./src
+      - name: Compile input overhaul
+        if: ${{ !cancelled() && env.PKG_CONFIG_PATH != '' }}
+        run: go -C input build -mod=readonly -trimpath -o "$RUNNER_TEMP/input" ./src
+      - name: Vet the maintenance revision
+        if: ${{ !cancelled() && env.PKG_CONFIG_PATH != '' }}
+        run: go -C maintenance vet -mod=readonly ./src
