@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Quick VS · Ikemen GO</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tabs.css">
+</head>
+<body>
+<div id="stage"><canvas id="ikemen-canvas" width="640" height="480" aria-label="Quick VS match"></canvas></div>
+<div id="overlay">
+<header><b><i>IKEMEN</i> <em>GO</em></b><span>WebRTC experiment</span></header>
+<main>
+<p class="tag" id="tag">Two tabs &nbsp; / &nbsp; One computer</p>
+<h1>Quick <i>VS</i></h1>
+<p class="intro" id="intro">Start two copies of the game in the same desktop browser. Both players can use one keyboard.</p>
+<div class="players">
+<section><h2><span>P1</span> Kung Fu Man <small id="p1-state">Loading</small></h2>
+<p><span>Move</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></p>
+<p><span>Attack</span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><b>/</b><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></p></section>
+<section><h2><span>P2</span> Kung Fu Man <small id="p2-state">Waiting</small></h2>
+<p><span>Move</span><kbd>J</kbd><kbd>I</kbd><kbd>K</kbd><kbd>L</kbd></p>
+<p><span>Attack</span><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd><b>/</b><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd></p></section>
+</div>
+<div id="progress-track"><div id="progress-bar"></div></div>
+<p id="status" role="status">Loading the stock game…</p>
+<pre id="error" role="alert"></pre>
+<div class="actions">
+<a class="action" id="open" href="#" target="_blank" rel="noopener" hidden>Open player 2 <span>↗</span></a>
+<button class="action" id="start" hidden>Start match <span>→</span></button>
+<button class="action" id="again" hidden>Rematch <span>↻</span></button>
+<a id="reset" href="./" hidden>New room</a>
+</div>
+<p id="fine">Local play only &nbsp; · &nbsp; GGPO rollback &nbsp; · &nbsp; One 45-second round</p>
+</main>
+<footer id="credit"><a href="LICENCE.txt" target="_blank" rel="noopener">Licences</a></footer>
+</div>
+<div class="hud" hidden><b id="side"></b><output id="stats">0 rollbacks</output></div>
+<script src="wasm_exec.js"></script>
+<script src="fs-shim.js"></script>
+<script src="tabs.js"></script>
+<script src="loader.js"></script>
+<script src="main.js"></script>
+<script src="touch.js"></script>
+</body>
+</html>
