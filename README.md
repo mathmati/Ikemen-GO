@@ -1,3 +1,58 @@
+# Ikemen GO in the browser
+
+[**Play Quick VS in two tabs**](https://mathmati.github.io/Ikemen-GO/quick-vs/) · [Play the main demo](https://mathmati.github.io/Ikemen-GO/) · [Try the stock game](https://mathmati.github.io/Ikemen-GO/test/a68a829/) · [Review the WebAssembly port](https://github.com/ikemen-engine/Ikemen-GO/pull/4310)
+
+This is my browser development branch. [PR #4310](https://github.com/ikemen-engine/Ikemen-GO/pull/4310) covers the offline port. I’m testing local WebRTC matches here as a separate follow-up.
+
+The main demo starts on Beginner and has seven fighter slots. The stock game uses the official screenpack and default difficulty. Both support touch, keyboard and gamepad controls.
+
+## Local Quick VS
+
+[**Open Quick VS**](https://mathmati.github.io/Ikemen-GO/quick-vs/) in desktop Chrome and choose **Open player 2**. Keep both tabs in the same browser profile on one computer. Select **Start match** in either tab. Keep one tab visible and use both sets of keys there.
+
+| Player | Move | Attack |
+| --- | --- | --- |
+| P1 | Arrow keys | Z X C or A S D |
+| P2 | I J K L | F G H or R T Y |
+
+Choose **Rematch** for another round or **Leave match** to disconnect.
+
+![Two browser players in a Quick VS match on Stage 0](showcase/fight.png)
+
+Each tab runs its own copy of Ikemen GO. The tabs pair locally, then use WebRTC to exchange game data through GGPO. This experiment builds on the [GGPO WebRTC work](https://github.com/ikemen-engine/ggpo/pull/4).
+
+In a Chrome test, I held outgoing packets for 120 ms during an input change. This delayed 35 packets. Both players finished the fight with the same result. All 3,253 recorded checksums matched. Player one won on time with 974 life to player two’s 848. I started a rematch and used **Leave match** to check that both sides disconnected.
+
+<details>
+<summary>See the two-tab controls and match result</summary>
+
+![Quick VS lobby with two sets of keyboard controls](showcase/lobby.png)
+
+![Player one wins the rollback test](showcase/result.png)
+
+</details>
+
+Quick VS uses the bundled Kung Fu Man characters and Stage 0. There’s no public matchmaking or cross-device play. The [two-browser build](BUILDING.md#local-webrtc-quick-vs-experimental) uses a helper on the same computer and checks the game files before pairing.
+
+[Quick VS source at 15ea1db](https://github.com/mathmati/Ikemen-GO/tree/15ea1db47a4a8072d8067563f45ebe23baf4cc80) · [Changes since the offline port](https://github.com/mathmati/Ikemen-GO/compare/a68a8291285e98d8b7dfaf2e84c760a0d7bc53f4...15ea1db47a4a8072d8067563f45ebe23baf4cc80) · [Build locally](BUILDING.md#local-webrtc-quick-vs-experimental)
+
+## Other experiments
+
+These are independent of the [offline port](https://github.com/ikemen-engine/Ikemen-GO/pull/4310). They use earlier engine revisions and need to be checked against the version that lands upstream.
+
+| Area | Work to review |
+| --- | --- |
+| Input | [Compatibility with the proposed input changes](https://github.com/mathmati/Ikemen-GO/tree/web-option-input-4171) |
+| Audio | [FLAC](https://github.com/mathmati/Ikemen-GO/tree/web-option-flac) and [tracker playback](https://github.com/mathmati/Ikemen-GO/tree/web-option-tracker) |
+| Graphics | [Directional shadows for 3D models](https://github.com/mathmati/Ikemen-GO/tree/web-option-model-shadows) |
+| Testing | [Mobile browser checks](https://github.com/mathmati/Ikemen-GO/tree/web-option-mobile-checks) and [native checks](https://github.com/mathmati/Ikemen-GO/tree/web-option-native-checks) |
+| Maintenance | [Go vet cleanup](https://github.com/mathmati/Ikemen-GO/tree/maintenance-go-vet) |
+
+[Ikemen GO](https://github.com/ikemen-engine/Ikemen-GO) and [GGPO](https://github.com/ikemen-engine/ggpo) are community projects. The browser demonstrations are free for noncommercial use. Screenshots feature Kung Fu Man by Elecbyte and the [official screenpack](https://github.com/ikemen-engine/Ikemen-GO-Screenpack). [Credits and licences](https://mathmati.github.io/Ikemen-GO/quick-vs/NOTICES.txt)
+
+---
+
+## About the engine
 
 <p align="center">
   <a href="https://ikemen-engine.github.io/">
