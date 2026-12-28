@@ -333,7 +333,9 @@ before startup. Browser use requires WebAssembly, WebGL 2, Web Audio and
 
 Use a separate checkout of [GGPO #4](https://github.com/ikemen-engine/ggpo/pull/4)
 at commit `be5d1da4680ccc8f9b9fe9e29eced8c3c2216cc1`. It exposes a different
-transport API. The optional build uses a temporary module file under
+transport API. Put both checkouts next to each other on the same drive.
+Go records the relative path of the GGPO checkout in the WebAssembly file.
+The optional build uses a temporary module file under
 `bin/webnet` and leaves the engine's regular GGPO dependency in place.
 
 ```bash

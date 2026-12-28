@@ -36,8 +36,9 @@ if [[ -n "${GGPO_WEBRTC_DIR:-}" ]]; then
 	mkdir -p "$out" bin/webnet
 	cp go.mod bin/webnet/netplay.mod
 	cat go.sum "$ggpo/go.sum" > bin/webnet/netplay.sum
-	localpath="$ggpo"
-	if command -v cygpath >/dev/null; then localpath="$(cygpath -am "$ggpo")"; fi
+	# Go embeds module replacements in the binary even with -trimpath.
+	localpath="$("$python" -c 'import os, sys
+print("./" + os.path.relpath(sys.argv[1]).replace(os.sep, "/"))' "$ggpo")"
 	go mod edit -modfile=bin/webnet/netplay.mod "-replace=github.com/ikemen-engine/ggpo=$localpath"
 	flags=(-tags webnet -mod=mod -modfile=bin/webnet/netplay.mod)
 	CGO_ENABLED=0 go -C "$ggpo" build -mod=readonly -trimpath \
