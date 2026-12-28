@@ -21,9 +21,31 @@ const overlay = document.querySelector("#overlay");
 const resume = () => window.__ikemenResumeAudio?.();
 window.addEventListener("pointerdown", resume, {signal:events.signal});
 window.addEventListener("keydown", resume, {signal:events.signal});
-window.__ikemenBuild = "web-89650ca-b1f20acfbf";
+window.__ikemenBuild = "web-89650ca-b1f20acfbf-cpu1";
+
+const difficulty = document.querySelector("#difficulty");
+const cpuChoices = Array.from(difficulty.querySelectorAll("input"));
+const cpuKey = "ikemen:demo:difficulty:" + new URL(".", location.href).pathname;
+
+function selectedCPU() {
+	return cpuChoices.find(input => input.checked).value;
+}
+
+let preference = null;
+try {
+	preference = localStorage.getItem(cpuKey);
+} catch { /* Storage can be disabled. */ }
+const savedCPU = cpuChoices.find(input => input.value === preference);
+if (savedCPU) savedCPU.checked = true;
+
+difficulty.addEventListener("change", () => {
+	try {
+		localStorage.setItem(cpuKey, selectedCPU());
+	} catch { /* The choice still applies to this game. */ }
+});
 
 async function run() {
+	difficulty.disabled = true;
 	play.hidden = true;
 	meter.hidden = false;
 	statusText.textContent = "Loading the game…";
@@ -45,10 +67,14 @@ async function run() {
 			if (total) progress.style.width = Math.min(85, done / total * 85) + "%";
 		})
 	]);
-	await window.__ikemenLoader.applyStoredOverlay(
+	const custom = await window.__ikemenLoader.applyStoredOverlay(
 		text => { statusText.textContent = text; },
 		frac => { progress.style.width = (85 + 14 * frac) + "%"; }
 	);
+	if (!custom) {
+		const config = await window.__ikemenLoader.demoConfig(selectedCPU());
+		go.argv.push("-config", config);
+	}
 	process.chdir("/ikemen");
 	progress.style.width = "100%";
 	statusText.textContent = "Opening the title screen…";
@@ -77,7 +103,7 @@ async function run() {
 function start() {
 	if (play.hidden) return;
 	if (play.dataset.restart) {
-		history.replaceState(null, "", "#play");
+		history.replaceState(null, "", "#play-" + selectedCPU());
 		location.reload();
 		return;
 	}
@@ -94,6 +120,7 @@ function start() {
 		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 		meter.hidden = true;
 		play.dataset.restart = "menu";
+		difficulty.disabled = false;
 		play.hidden = false;
 	});
 }
@@ -102,7 +129,9 @@ play.addEventListener("click", start);
 window.addEventListener("keydown", event => {
 	if (event.key === "Enter" && !event.repeat && event.target === document.body) start();
 });
-if (location.hash === "#play") {
+const replayCPU = cpuChoices.find(input => location.hash === "#play-" + input.value);
+if (location.hash === "#play" || replayCPU) {
+	if (replayCPU) replayCPU.checked = true;
 	history.replaceState(null, "", location.pathname);
 	window.addEventListener("load", start, {once:true});
 }

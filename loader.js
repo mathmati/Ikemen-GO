@@ -206,6 +206,46 @@
 	}
 
 	// ---- boot-time overlay (called by main.js before go.run) ----------------
+	// Keep the demo's CPU choices out of the player's original config and imported games.
+	async function demoConfig(level) {
+		const save = "/ikemen/save/";
+		const file = "showcase.ini";
+		let text = "";
+		for (const name of [file, "config.ini"]) {
+			try {
+				text = await readFileText(save + name);
+				break;
+			} catch (e) {
+				if (e.code !== "ENOENT") throw e;
+			}
+		}
+		const lines = text.split(/\r?\n/);
+		function setOption(section, key, value) {
+			let inSection = false;
+			let insertAt = -1;
+			for (let i = 0; i < lines.length; i++) {
+				const header = lines[i].match(/^\s*\[([^\]]+)\]/);
+				if (header) {
+					inSection = header[1].toLowerCase() === section.toLowerCase();
+					if (inSection && insertAt < 0) insertAt = i + 1;
+				} else if (inSection && lines[i].split("=", 1)[0].trim().toLowerCase() === key.toLowerCase()) {
+					lines.splice(i--, 1);
+				}
+			}
+			if (insertAt < 0) insertAt = lines.push("[" + section + "]");
+			lines.splice(insertAt, 0, key + " = " + value);
+		}
+		setOption("Options", "Difficulty", level);
+		setOption("Arcade", "AI.Ramping", level === "2" ? 0 : 1);
+		try {
+			await fsCall("mkdir", "/ikemen/save", 0o755);
+		} catch (e) {
+			if (e.code !== "EEXIST") throw e;
+		}
+		await writeFileText(save + file, lines.join("\n"));
+		return "save/" + file;
+	}
+
 	async function applyStoredOverlay(setStatus, setProgress) {
 		let rec = null;
 		try {
@@ -243,9 +283,11 @@
 			console.error("loader: stored game failed to mount; removing it", e);
 			try { await idbClear(); } catch (e2) { /* ignore */ }
 			showStatus("Stored game \"" + rec.name + "\" failed to load and was removed. Booting the default game.");
+			rec = null;
 			if (setStatus) setStatus("Custom game failed to load — using default…");
 		}
 		refreshStoredUI();
+		return Boolean(rec);
 	}
 
 	// ---- install / reset -----------------------------------------------------
@@ -397,6 +439,8 @@
 		let rec = null;
 		try { rec = await getStored(); } catch (e) { /* no IndexedDB */ }
 		resetEl.style.display = rec ? "inline" : "none";
+		document.querySelector("#difficulty").hidden = Boolean(rec);
+		document.querySelector("#setting").hidden = !rec;
 		pillEl.textContent = rec ? "Load game… (current: " + rec.name + ")" : "Load a ZIP";
 	}
 
@@ -477,6 +521,7 @@
 	window.__ikemenLoader = {
 		installBlob,
 		applyStoredOverlay,
+		demoConfig,
 		reset,
 		getStored,
 		updateGame,

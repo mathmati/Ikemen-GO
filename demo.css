@@ -96,3 +96,54 @@ kbd { border:1px solid #7c9db475; border-bottom-width:3px; border-radius:5px; mi
   footer { font-size:10px }
   #privacy { font-size:11px }
 }
+
+#difficulty {
+  border:0; padding:0; margin:clamp(14px,3vh,32px) auto 0; min-width:0; width:min(420px,100%);
+}
+#difficulty legend {
+  margin:auto; padding:0 0 10px; font-size:12px; font-weight:800; color:#c3e1fa;
+  letter-spacing:.14em; text-transform:uppercase;
+}
+.choices { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+.choices label { position:relative; cursor:pointer; touch-action:manipulation }
+.choices input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:inherit }
+.choices span {
+  display:grid; gap:4px; padding:11px 4px; color:#e1f0fd; border-radius:6px;
+  border:1px solid #6592b48f; background:#081d33c9; font-weight:700; font-size:16px;
+}
+.choices small { font-size:12px; font-weight:500; color:#afc7df }
+.choices label:hover span { border-color:#9beaff }
+.choices input:checked + span {
+  background:#103f5e; color:white; border-color:#61dbff; box-shadow:inset 0 0 0 1px #61dbff;
+}
+.choices input:checked + span small { font-weight:700; color:#7ae4ff }
+.choices input:focus-visible + span { outline:2px solid white; outline-offset:3px }
+#difficulty:disabled label { cursor:default }
+#menu { min-width:0 }
+#play, #meter { margin-top:clamp(16px,3vh,30px) }
+@media(max-width:480px) {
+  .choices span { font-size:14px }
+}
+@media(max-height:760px) {
+  h1 { font-size:min(13vw,16vh) }
+  #menu { padding-block:8px }
+  .keys,.pad,#tools #loader-ui,#status { margin-top:13px }
+}
+@media(max-height:560px) {
+  main { padding-block:6px }
+  #menu { padding-block:4px }
+  h1 { font-size:min(12vw,13vh) }
+  #difficulty { margin-top:7px }
+  #difficulty legend { padding-bottom:5px; font-size:10px }
+  .choices span { font-size:14px; padding-block:6px; gap:2px }
+  .choices small { font-size:11px }
+  #status,.keys,.pad,#tools #loader-ui,#play,#meter { margin-top:9px }
+  #play { padding-block:10px }
+  .pad { max-width:none; font-size:12px }
+}
+@media(max-height:410px) {
+  #mode { display:none }
+  .choices span { padding-block:5px }
+  #privacy { margin-top:3px }
+  #play,.keys,.pad,#tools #loader-ui { margin-top:6px }
+}

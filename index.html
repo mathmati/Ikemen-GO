@@ -7,12 +7,12 @@
 <meta name="description" content="Play Ikemen GO in your browser. Choose a fighter and stage for arcade, local versus, CPU matches or training.">
 <title>Ikemen GO · Play in your browser</title>
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="demo.css?v=web-89650ca-b1f20acfbf">
+<link rel="stylesheet" href="demo.css?v=web-89650ca-b1f20acfbf-cpu1">
 <script defer src="wasm_exec.js"></script>
 <script defer src="fs-shim.js"></script>
-<script defer src="demo.js?v=web-89650ca-b1f20acfbf"></script>
+<script defer src="demo.js?v=web-89650ca-b1f20acfbf-cpu1"></script>
 <script defer src="touch.js"></script>
-<script defer src="loader.js?v=web-89650ca-b1f20acfbf"></script>
+<script defer src="loader.js?v=web-89650ca-b1f20acfbf-cpu1"></script>
 </head>
 <body>
 <div id="stage"><canvas id="ikemen-canvas" width="1280" height="720" aria-label="Ikemen GO"></canvas></div>
@@ -24,7 +24,15 @@
   <div id="menu">
     <div class="eyebrow" id="mode">Arcade &nbsp; / &nbsp; Versus &nbsp; / &nbsp; Training</div>
     <h1>IKEMEN <i>GO</i></h1>
-    <p id="setting">Choose your fighter and stage</p>
+    <fieldset id="difficulty">
+      <legend>CPU difficulty</legend>
+      <div class="choices">
+        <label><input type="radio" name="cpu" value="2" checked><span>Beginner<small>Level 2</small></span></label>
+        <label><input type="radio" name="cpu" value="5"><span>Normal<small>Level 5+</small></span></label>
+        <label><input type="radio" name="cpu" value="8"><span>Expert<small>Level 8</small></span></label>
+      </div>
+    </fieldset>
+    <p id="setting" hidden>Custom game settings</p>
     <button type="button" id="play"><span>Play</span><b aria-hidden="true">▶</b></button>
     <div id="meter" hidden><div id="progress"></div></div>
     <p id="status" role="status">First to two wins &nbsp; · &nbsp; 99 seconds per round</p>
