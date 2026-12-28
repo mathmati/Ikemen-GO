@@ -1,9 +1,15 @@
-// Automatic pairing for the loopback lobby. Use the same stock game and
+// Automatic pairing for the private lobby. Use the same stock game and
 // isolated in-memory saves as the two-tab demo, with independent controls.
 "use strict";
 window.__ikemenTabs = (() => {
 	const $ = id => document.getElementById(id);
 	const hud = document.querySelector(".hud");
+	const keepAwake = async () => {
+		if (document.hidden) return;
+		try { await navigator.wakeLock?.request("screen"); } catch {}
+	};
+	document.addEventListener("visibilitychange", keepAwake);
+	document.addEventListener("pointerdown", keepAwake, {once:true});
 	let cpu = false, left = false;
 	let side = "P1";
 	let search, channel;
@@ -40,13 +46,13 @@ window.__ikemenTabs = (() => {
 				search = controller;
 				const start = performance.now();
 				function count() {
-					const left = Math.max(0, 12000 - performance.now() + start);
-					$("progress-bar").style.width = (left / 120) + "%";
+					const left = Math.max(0, 45000 - performance.now() + start);
+					$("progress-bar").style.width = (left / 450) + "%";
 					$("status").textContent = "Looking for a player… CPU in " + Math.ceil(left / 1000) + "s";
 				}
 				count();
 				const clock = setInterval(count, 250);
-				const timeout = setTimeout(() => controller.abort("timeout"), 18000);
+				const timeout = setTimeout(() => controller.abort("timeout"), 56000);
 				try {
 					const response = await fetch("/find?game=" + key, {method:"POST", signal:controller.signal});
 					if (!response.ok) throw Error();
@@ -198,7 +204,7 @@ window.__ikemenTabs = (() => {
 		$("heading").textContent = !complete ? "Match ended" : winner < 0 ? "Draw" :
 			side === "P" + (winner + 1) ? "You win" : cpu ? "CPU wins" : "You lose";
 		$("tag").textContent = cpu ? "Beginner CPU" : "Player match";
-		$("intro").textContent = "Return to the lobby to look for another fight.";
+		$("intro").textContent = "For another round, both players return to the lobby and choose Find opponent.";
 		if (cpu) $("status").textContent = complete ? "CPU match finished" : "CPU match stopped";
 	}
 	return {ready, chat, playing, summary, failed:stop, connected() {},

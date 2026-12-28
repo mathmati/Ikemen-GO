@@ -1,0 +1,316 @@
+//go:build ignore
+
+// A temporary, invitation-only playtest. Only a separate loopback instance
+// can be exposed. The development lobby and its file picker stay private.
+package main
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/ikemen-engine/ggpo/signaling"
+	"golang.org/x/net/websocket"
+)
+
+const lifetime = 2 * time.Hour
+
+type playtest struct {
+	origin   string
+	secret   string
+	until    time.Time
+	build    string
+	queue    *matchQueue
+	mu       sync.Mutex
+	sessions map[string]*viewer
+	rooms    map[string]*pair
+}
+
+type viewer struct {
+	searching bool
+	last      time.Time
+}
+
+type pair struct {
+	game    string
+	signal  http.Handler
+	members [2]*viewer
+	joined  bool
+	stream  *bridge
+	expires time.Time
+}
+
+func newTest(origin, build string) *playtest {
+	return &playtest{
+		origin: origin, build: build, secret: rand.Text() + rand.Text(), until: time.Now().Add(lifetime),
+		queue: newMatchQueue(45 * time.Second), sessions: make(map[string]*viewer), rooms: make(map[string]*pair),
+	}
+}
+
+func (s *playtest) cookieName() string {
+	if strings.HasPrefix(s.origin, "https://") {
+		return "__Host-ikemen"
+	}
+	return "ikemen-local-test"
+}
+
+func (s *playtest) enter(w http.ResponseWriter, r *http.Request) {
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 128))
+	if err != nil || subtle.ConstantTimeCompare(data, []byte(s.secret)) != 1 {
+		http.Error(w, "Invalid invitation", http.StatusForbidden)
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if c, err := r.Cookie(s.cookieName()); err == nil && s.sessions[c.Value] != nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if len(s.sessions) >= 32 {
+		http.Error(w, "The invitation is full", http.StatusTooManyRequests)
+		return
+	}
+	id := rand.Text()
+	s.sessions[id] = &viewer{}
+	http.SetCookie(w, &http.Cookie{Name: s.cookieName(), Value: id, Path: "/", Secure: strings.HasPrefix(s.origin, "https://"), HttpOnly: true, SameSite: http.SameSiteStrictMode, Expires: s.until})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
+	key := r.URL.Query().Get("game")
+	if !matchKey.MatchString(key) || !strings.HasPrefix(key, s.build+"/") {
+		http.Error(w, "Check the game version", http.StatusConflict)
+		return
+	}
+	s.mu.Lock()
+	now := time.Now()
+	for id, room := range s.rooms {
+		if now.After(room.expires) {
+			delete(s.rooms, id)
+		}
+	}
+	if v.searching || len(s.rooms) >= 32 || now.Sub(v.last) < 300*time.Millisecond {
+		s.mu.Unlock()
+		http.Error(w, "Try again shortly", http.StatusTooManyRequests)
+		return
+	}
+	v.searching = true
+	v.last = now
+	s.mu.Unlock()
+	result, ok := s.queue.match(r.Context(), key)
+	s.mu.Lock()
+	v.searching = false
+	if ok && !result.CPU {
+		room := s.rooms[result.Room]
+		if room == nil {
+			room = &pair{game: strings.SplitN(key, "/", 2)[1], signal: signaling.NewServer().Handler(), stream: newBridge(), expires: time.Now().Add(2 * time.Minute)}
+			s.rooms[result.Room] = room
+		}
+		if result.Host {
+			room.members[0] = v
+		} else {
+			room.members[1] = v
+		}
+	}
+	s.mu.Unlock()
+	if !ok {
+		http.Error(w, "Search cancelled", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
+}
+
+// Only the assigned pair may touch their GGPO lobby. Limit it to one guest.
+// Treat SDP as opaque and let GGPO handle offers and answers.
+func (s *playtest) room(w http.ResponseWriter, r *http.Request, v *viewer) {
+	q := r.URL.Query()
+	id := q.Get("lobby_id")
+	if strings.HasPrefix(r.URL.Path, "/lobby/") {
+		id = q.Get("id")
+	}
+	if r.URL.Path == "/bridge" {
+		id = q.Get("room")
+	}
+	name, hash, _ := strings.Cut(id, "-")
+	s.mu.Lock()
+	p := s.rooms[name]
+	if p == nil || time.Now().After(p.expires) || (r.URL.Path != "/bridge" && hash != p.game) {
+		s.mu.Unlock()
+		http.NotFound(w, r)
+		return
+	}
+	host, guest := p.members[0] == v, p.members[1] == v
+	seat := 0
+	if guest {
+		seat = 1
+	}
+	allowed := false
+	switch r.Method + " " + r.URL.Path {
+	case "GET /bridge":
+		allowed = (host || guest) && id == name
+	case "POST /lobby/hostWithId", "GET /lobby/unregisteredPlayers", "GET /lobby/delete":
+		allowed = host
+	case "GET /lobby/join":
+		allowed = guest && !p.joined
+	case "POST /offer/post", "GET /answer/get":
+		allowed = guest && q.Get("player_id") == "1"
+	case "POST /answer/post", "GET /offer/get":
+		allowed = host && q.Get("player_id") == "1"
+	}
+	if !allowed {
+		s.mu.Unlock()
+		http.NotFound(w, r)
+		return
+	}
+	if r.URL.Path == "/bridge" {
+		s.mu.Unlock()
+		websocket.Handler(func(c *websocket.Conn) { p.stream.attach(c, seat) }).ServeHTTP(w, r)
+		return
+	}
+	// Serialize guest assignment until GGPO confirms that the host exists.
+	if r.URL.Path == "/lobby/join" {
+		defer s.mu.Unlock()
+		reply := &joinReply{w, false}
+		p.signal.ServeHTTP(reply, r)
+		p.joined = reply.ok
+		return
+	}
+	s.mu.Unlock()
+	r.Body = http.MaxBytesReader(w, r.Body, 32768)
+	p.signal.ServeHTTP(w, r)
+}
+
+type joinReply struct {
+	http.ResponseWriter
+	ok bool
+}
+
+func (j *joinReply) WriteHeader(code int) {
+	j.ok = code == http.StatusOK
+	j.ResponseWriter.WriteHeader(code)
+}
+func (j *joinReply) Write(data []byte) (int, error) {
+	if strings.TrimSpace(string(data)) == "1" {
+		j.ok = true
+	}
+	return j.ResponseWriter.Write(data)
+}
+
+func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Cache-Control", "no-store")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Permissions-Policy", "microphone=(), camera=(), geolocation=()")
+	h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' "+strings.Replace(s.origin, "http", "ws", 1)+"; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+	public := strings.HasPrefix(s.origin, "https://")
+	if time.Now().After(s.until) || r.Host != strings.SplitN(s.origin, "//", 2)[1] || (public && r.Header.Get("X-Forwarded-Proto") != "https") {
+		http.NotFound(w, r)
+		return
+	}
+	path := r.URL.Path
+	if r.Method == "GET" && (path == "/" || path == "/enter.js") {
+		if path == "/" {
+			http.ServeFile(w, r, "enter.html")
+		} else {
+			http.ServeFile(w, r, "enter.js")
+		}
+		return
+	}
+	origin := r.Header.Get("Origin")
+	site := r.Header.Get("Sec-Fetch-Site")
+	if (origin != "" && origin != s.origin) || ((r.Method == "POST" || path == "/bridge") && origin != s.origin) || (site != "" && site != "none" && site != "same-origin") {
+		http.Error(w, "Open the original invitation", http.StatusForbidden)
+		return
+	}
+	if r.Method == "POST" && path == "/enter" {
+		s.enter(w, r)
+		return
+	}
+	var v *viewer
+	if c, err := r.Cookie(s.cookieName()); err == nil {
+		s.mu.Lock()
+		v = s.sessions[c.Value]
+		s.mu.Unlock()
+	}
+	if v == nil {
+		http.Error(w, "Open the original invitation.", http.StatusForbidden)
+		return
+	}
+	if r.Method == "POST" && path == "/find" {
+		s.find(w, r, v)
+		return
+	}
+	if r.Method == "GET" || r.Method == "HEAD" {
+		switch path {
+		case "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
+			if path == "/content.zip" || path == "/ikemen.wasm" {
+				h.Set("Cache-Control", "private, max-age=3600, no-transform")
+			}
+			if path == "/ikemen.wasm" {
+				h.Set("Content-Type", "application/wasm")
+				h.Set("Vary", "Accept-Encoding")
+				if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") && r.Header.Get("Range") == "" {
+					h.Set("Content-Encoding", "gzip")
+					http.ServeFile(w, r, "ikemen.wasm.gz")
+					return
+				}
+			}
+			if strings.HasSuffix(path, ".js") {
+				h.Set("Content-Type", "application/javascript; charset=utf-8")
+			}
+			if strings.HasSuffix(path, ".css") {
+				h.Set("Content-Type", "text/css; charset=utf-8")
+			}
+			http.ServeFile(w, r, "."+path)
+			return
+		}
+	}
+	s.room(w, r, v)
+}
+
+func main() {
+	port := flag.Int("port", 0, "loopback port")
+	preview := flag.Bool("preview", false, "local browser test")
+	flag.Parse()
+	data, err := os.ReadFile("version.txt")
+	if err != nil {
+		log.Fatal(err)
+	}
+	ln, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
+	if err != nil {
+		log.Fatal(err)
+	}
+	origin := "http://" + ln.Addr().String()
+	fmt.Println(origin)
+	if !*preview {
+		// Wait for the launcher to confirm the exact public origin before serving.
+		if _, err := fmt.Scanln(&origin); err != nil {
+			return
+		}
+		if !regexp.MustCompile("^https://[a-z0-9-]+[.]trycloudflare[.]com$").MatchString(origin) {
+			return
+		}
+	}
+	test := newTest(origin, strings.TrimSpace(string(data)))
+	fmt.Println(test.origin + "/#" + url.PathEscape(test.secret))
+	srv := http.Server{Handler: test, ReadHeaderTimeout: 6 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 95 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
+	time.AfterFunc(lifetime, func() { srv.Close() })
+	if err := srv.Serve(ln); err != http.ErrServerClosed {
+		log.Print("Playtest stopped")
+	}
+}

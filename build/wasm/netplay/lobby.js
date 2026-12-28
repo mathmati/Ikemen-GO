@@ -13,7 +13,8 @@ window.__ikemenLobby = async function (setStatus) {
 		return [...args, "-p2.ai", "1"];
 	}
 	const paired = tabs && room;
-	let pc;
+	const online = paired && !!window.__quickBridge;
+	let pc, chat;
 	const abort = new AbortController();
 	const channels = {};
 	let id;
@@ -31,7 +32,7 @@ window.__ikemenLobby = async function (setStatus) {
 		leave.disabled = true;
 		channels.control.dc.close();
 	};
-	const timeout = setTimeout(() => abort.abort(), paired ? 15000 : 90000);
+	const timeout = setTimeout(() => abort.abort(), online ? 9300 : paired ? 15000 : 90000);
 	const pause = () => new Promise(resolve => setTimeout(resolve, 60));
 	const request = async (path, body, poll = false) => {
 		const options = {signal: abort.signal, cache: "no-store"};
@@ -58,12 +59,11 @@ window.__ikemenLobby = async function (setStatus) {
 		clearTimeout(timeout);
 		abort.abort();
 		removeLobby();
-		if (!pc) return;
 		const ports = Object.values(channels);
 		for (const port of ports) port.listen(null);
 		for (const port of ports) port.dc.close();
-		Promise.all(ports.map(port => port.closed)).then(() => pc.close());
-		setTimeout(() => pc.close(), 1000);
+		Promise.all(ports.map(port => port.closed)).then(() => pc?.close());
+		setTimeout(() => pc?.close(), 1000);
 	}
 	window.addEventListener("pagehide", close, {once: true});
 	function register(dc) {
@@ -110,13 +110,15 @@ window.__ikemenLobby = async function (setStatus) {
 	}
 	async function localDescription() {
 		await pc.setLocalDescription();
+		const until = performance.now() + 1900;
 		while (pc.iceGatheringState !== "complete") {
+			if (online && performance.now() >= until) break;
 			abort.signal.throwIfAborted();
 			await pause();
 		}
 		return JSON.stringify(pc.localDescription);
 	}
-	try {
+	async function direct() {
 		setStatus(host ? "Creating room…" : "Joining room…");
 		let player;
 		// Keep the visible code short. Different file sets cannot join the
@@ -138,15 +140,16 @@ window.__ikemenLobby = async function (setStatus) {
 			id = room + "-" + content;
 			player = JSON.parse(await request("/lobby/join?id=" + encodeURIComponent(id), undefined, paired));
 		}
-		pc = new RTCPeerConnection({iceServers: []});
+		const iceServers = online ? [{urls:"stun:stun.cloudflare.com:3478"}] : [];
+		pc = new RTCPeerConnection({iceServers});
 		if (host) {
 			pc.ondatachannel = ({channel}) => {
-				if (paired && channel.label === "ikemen-chat") tabs.chat(channel);
+				if (paired && channel.label === "ikemen-chat" && !chat) chat = channel;
 				else register(channel);
 			};
 		} else {
 			register(pc.createDataChannel("ikemen-control"));
-			if (paired) tabs.chat(pc.createDataChannel("ikemen-chat"));
+			if (paired) chat = pc.createDataChannel("ikemen-chat");
 			register(pc.createDataChannel("ggpo", {ordered: false, maxRetransmits: 0}));
 		}
 		setStatus("Connecting players…");
@@ -160,12 +163,45 @@ window.__ikemenLobby = async function (setStatus) {
 			await request("/offer/post" + query, await localDescription());
 			await pc.setRemoteDescription(JSON.parse(await request("/answer/get" + query, undefined, true)));
 		}
-		while (channels.control?.dc.readyState !== "open" || channels.rollback?.dc.readyState !== "open") {
+		while (channels.control?.dc.readyState !== "open" || channels.rollback?.dc.readyState !== "open" ||
+			(paired && chat?.readyState !== "open")) {
 			abort.signal.throwIfAborted();
 			if (pc.connectionState === "failed") throw Error("WebRTC connection failed");
 			await pause();
 		}
+	}
+	try {
+		let ok = false;
+		try {
+			await direct();
+			ok = true;
+		} catch (err) {
+			if (!online || stopped) throw err;
+		}
 		clearTimeout(timeout);
+		if (online) {
+			setStatus(ok ? "Checking both connections…" : "Trying the private relay…");
+			const ports = await window.__quickBridge(room, ok);
+			if (stopped) {
+				ports?.[0].close();
+				throw Error("Match cancelled");
+			}
+			if (ports) {
+				if (pc) pc.ondatachannel = null;
+				for (const name of Object.keys(channels)) {
+					channels[name].listen(null);
+					delete channels[name];
+				}
+				pc?.close();
+				pc = null;
+				register(ports[0]);
+				register(ports[1]);
+				chat = ports[2];
+			}
+			document.body.dataset.transport = ports ? "relay" : "direct";
+			document.getElementById("side").textContent = (host ? "P1" : "P2") + (ports ? " · Relay" : " · Direct");
+		}
+		if (chat) tabs.chat(chat);
 		removeLobby();
 		if (!tabs) {
 			panel.remove();

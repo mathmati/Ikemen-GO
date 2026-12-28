@@ -419,3 +419,34 @@ The release CI bundles these automatically.
 * **SDL2 not found / pkg-config errors**: if you see an error mentioning that the sdl2 package is missing from the pkg-config search path, install SDL2 development files.
 * **Windows DLLs**: verify `.\lib\*.dll` exists (local build places FFmpeg DLLs there).
 * **Linux GL compatibility**: try `MESA_GL_VERSION_OVERRIDE=2.1` for a fallback.
+
+### Temporary invite experiment
+
+Build the separate WebRTC game above with GGPO be5d1da. The invite host
+uses that build's game files and the same GGPO signaling service.
+Build the extra host from the GGPO module so it uses the same dependencies.
+
+```bash
+netplay="$PWD/build/wasm/netplay"
+out="$PWD/bin/Ikemen_GO-WebRTC"
+go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" \
+  "$netplay/invite.go" "$netplay/bridge.go" "$netplay/queue.go"
+cp "$netplay"/{enter.html,enter.js,bridge.js} "$out/"
+gzip -c "$out/ikemen.wasm" > "$out/ikemen.wasm.gz"
+cd "$out"
+./invite -preview
+```
+
+Include the appropriate game and dependency credits in NOTICES.txt before
+sharing any build. Preview mode binds to a random loopback port. The second
+line is a private invitation. Share it only with the intended opponent.
+Both players choose **Find opponent**. A level 1 CPU joins after 45 seconds
+without a match. Chat and game traffic use a direct WebRTC connection if
+both players can connect, or a paired WebSocket through the host otherwise.
+Direct play can reveal IP addresses to the other player. The relay can see
+traffic and may add latency. This experiment is intended for trusted players.
+
+The host exits after two hours. For a temporary internet test, omit
+`-preview` and pass the exact assigned HTTPS Quick Tunnel origin on standard
+input after connecting the tunnel to the printed loopback address. Keep the
+first window open. Never expose the development server or its game picker.

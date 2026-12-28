@@ -65,3 +65,10 @@ button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:
   #ikemen-touch .itc-toggle{left:14px;top:calc(var(--sat) + 54px)}
   #ikemen-touch .itc-fullscreen{left:auto;right:14px}
 }
+
+#copy{padding:8px 12px;font-size:13px}
+#copied{color:var(--p2);margin-right:8px;text-transform:none}
+.notice{font-size:12px;color:#b8bfd1;max-width:535px;line-height:1.45;text-wrap:balance;margin:12px auto 0}
+header>span:last-child{display:flex;align-items:center}
+@media(max-width:620px){main{padding:12px 0}.notice{font-size:11px}#copied{max-width:84px}footer{font-size:10px}.players{margin:12px auto}}
+@media(max-height:550px) and (min-width:600px){.notice{font-size:11px;margin:7px auto 0;max-width:610px}header{min-height:34px}main{padding:4px 0}.players{margin:5px auto}h1{font-size:38px;margin:0 0 6px}}

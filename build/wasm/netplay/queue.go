@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"net/http"
@@ -47,11 +48,20 @@ func (q *matchQueue) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Missing game or version", http.StatusBadRequest)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	q.mu.Lock()
-	if r.Context().Err() != nil {
-		q.mu.Unlock()
+	result, ok := q.match(r.Context(), key)
+	if !ok {
+		http.Error(w, "Search stopped", http.StatusServiceUnavailable)
 		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
+}
+
+func (q *matchQueue) match(ctx context.Context, key string) (pairing, bool) {
+	q.mu.Lock()
+	if ctx.Err() != nil {
+		q.mu.Unlock()
+		return pairing{}, false
 	}
 	if prev := q.waiting[key]; prev != nil {
 		delete(q.waiting, key)
@@ -62,17 +72,15 @@ func (q *matchQueue) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				code := rand.Text()
 				prev.room <- code
 				q.mu.Unlock()
-				json.NewEncoder(w).Encode(pairing{Room: code})
-				return
+				return pairing{Room: code}, true
 			}
 		}
 	}
 	if len(q.waiting) >= 64 {
 		q.mu.Unlock()
-		http.Error(w, "Try again shortly", http.StatusServiceUnavailable)
-		return
+		return pairing{}, false
 	}
-	me := &waiter{room: make(chan string, 1), gone: r.Context().Done(), expires: time.Now().Add(q.timeout)}
+	me := &waiter{room: make(chan string, 1), gone: ctx.Done(), expires: time.Now().Add(q.timeout)}
 	q.waiting[key] = me
 	q.mu.Unlock()
 
@@ -80,8 +88,7 @@ func (q *matchQueue) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer timer.Stop()
 	select {
 	case code := <-me.room:
-		json.NewEncoder(w).Encode(pairing{Room: code, Host: true})
-		return
+		return pairing{Room: code, Host: true}, true
 	case <-me.gone:
 	case <-timer.C:
 	}
@@ -91,14 +98,14 @@ func (q *matchQueue) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		delete(q.waiting, key)
 	}
 	q.mu.Unlock()
-	if r.Context().Err() != nil {
-		return
+	if ctx.Err() != nil {
+		return pairing{}, false
 	}
 	// Pairing may have won the lock just before the deadline.
 	select {
 	case code := <-me.room:
-		json.NewEncoder(w).Encode(pairing{Room: code, Host: true})
+		return pairing{Room: code, Host: true}, true
 	default:
-		json.NewEncoder(w).Encode(pairing{CPU: true})
+		return pairing{CPU: true}, true
 	}
 }
