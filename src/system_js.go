@@ -150,6 +150,10 @@ func (w *Window) registerEventListeners() {
 	global.Call("addEventListener", "keyup", keyup, opts)
 	global.Call("addEventListener", "paste", paste, opts)
 	global.Call("addEventListener", "blur", blur, opts)
+	if global.Get("__ikemenTabs").Truthy() {
+		// A hidden tab can present on its visible peer's animation frames.
+		global.Call("addEventListener", "ikemen-peer-frame", w.rafCb, opts)
+	}
 	w.jsFuncs = append(w.jsFuncs, keydown, keyup, paste, blur)
 }
 
@@ -272,6 +276,9 @@ func (w *Window) Close() {
 		w.jsFuncs[i].Release()
 	}
 	w.jsFuncs = nil
+	if js.Global().Get("__ikemenTabs").Truthy() {
+		js.Global().Call("removeEventListener", "ikemen-peer-frame", w.rafCb)
+	}
 	w.rafCb.Release()
 	w.wdCb.Release()
 }

@@ -89,8 +89,10 @@ window.__ikemenBootLog = [];
 		setProgress(1);
 
 		// Saved progress takes precedence over the archive's initial save files.
-		const game = await window.__ikemenLoader.applyStoredOverlay(setStatus, setProgress);
-		restoreSaves(game);
+		if (!window.__ikemenTabs) {
+			const game = await window.__ikemenLoader.applyStoredOverlay(setStatus, setProgress);
+			restoreSaves(game);
+		}
 		globalThis.process.chdir("/ikemen");
 
 		setStatus("Loading engine… (" + (mode === "lazy" ? "streaming content on demand" : "full bundle downloaded") + ")");
@@ -108,7 +110,7 @@ window.__ikemenBootLog = [];
 
 		if (window.__ikemenLobby) go.argv.push(...await window.__ikemenLobby(setStatus));
 		overlay.classList.add("hidden");
-		showControlsHint();
+		if (!window.__ikemenTabs) showControlsHint();
 		let exitCode = 0;
 		go.exit = (code) => { exitCode = code; };
 		try {
@@ -137,11 +139,13 @@ window.__ikemenBootLog = [];
 		else {
 			overlay.classList.remove("hidden");
 			setStatus(window.__ikemenPeer?.result() || "Game closed. Reload this page to play again.");
+			if (window.__ikemenTabs) await window.__ikemenTabs.summary();
 		}
 	}
 
 	// Browser promises can settle after the corresponding Go callback has been released.
 	function resumeAudio() {
+		if (window.__ikemenTabs && document.hidden) return;
 		const audio = window.__ikemenAudioContext;
 		if (audio && (audio.state === "suspended" || audio.state === "interrupted")) {
 			audio.resume().catch(() => {});
@@ -180,7 +184,8 @@ window.__ikemenBootLog = [];
 
 	boot().catch((err) => {
 		window.__ikemenPeer?.close();
-		const detail = (err && err.stack) ? err.stack : String(err);
+		window.__ikemenTabs?.failed();
+		const detail = window.__ikemenTabs ? String(err) : err?.stack || String(err);
 		window.__ikemenBootLog.push("BOOT-ERROR: " + detail);
 		console.error(err);
 		showError(detail + "\n\nLast output:\n" + window.__ikemenBootLog.slice(-20).join("\n"));

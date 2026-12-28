@@ -3,37 +3,8 @@
 
 window.__ikemenLobby = async function (setStatus) {
 	const content = await gameContentID("/ikemen");
-	const overlay = document.getElementById("overlay");
-	const panel = document.createElement("section");
-	panel.style.cssText = "display:grid;gap:12px;max-width:min(360px,90vw);text-align:center";
-	panel.innerHTML = `<strong>Local WebRTC · Quick VS</strong>
-		<span>Kung Fu Man vs Kung Fu Man · First to one win</span>
-		<button type="button" id="host-match">Host match</button>
-		<form><input placeholder="Room code" aria-label="Room code" required
-			maxlength="32" pattern="[A-Za-z]+" spellcheck="false" autocapitalize="off" autocomplete="off">
-			<button type="submit">Join match</button></form>
-		<output aria-live="polite"></output>`;
-	for (const item of panel.querySelectorAll("button,input")) {
-		item.style.cssText = "font:inherit;border-radius:5px;border:0;padding:8px 12px;max-width:46vw";
-	}
-	overlay.append(panel);
-	document.getElementById("progress-track").hidden = true;
-	setStatus("Open this page in a second browser on this computer.");
-	const room = await new Promise(resolve => {
-		panel.querySelector("button").onclick = () => resolve("");
-		panel.querySelector("form").onsubmit = event => {
-			event.preventDefault();
-			resolve(panel.querySelector("input").value.trim());
-		};
-	});
-	for (const item of panel.querySelectorAll("button,form")) item.hidden = true;
-	const restart = document.createElement("button");
-	restart.textContent = "Back to lobby";
-	restart.style.cssText = "font:inherit;padding:8px 14px";
-	restart.onclick = () => location.reload();
-	overlay.append(restart);
-
-	const host = room === "";
+	const tabs = window.__ikemenTabs;
+	const {host, room, restart, panel} = tabs ? await tabs.ready(content) : await localRoom(setStatus);
 	let pc;
 	const abort = new AbortController();
 	const channels = {};
@@ -45,6 +16,7 @@ window.__ikemenLobby = async function (setStatus) {
 	let restores = 0;
 	const leave = document.createElement("button");
 	leave.textContent = "Leave match";
+	leave.id = "leave";
 	leave.style.cssText = "position:fixed;top:8px;right:8px;z-index:50;color:white;background:#28282c;border:1px solid #666;border-radius:6px;padding:8px 12px";
 	leave.onclick = () => {
 		interrupted = true;
@@ -141,7 +113,7 @@ window.__ikemenLobby = async function (setStatus) {
 		let player;
 		// Keep the visible code short. Different file sets cannot join the
 		// same GGPO lobby or start the WebRTC offer exchange.
-		if (host) {
+		if (!tabs && host) {
 			const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 			const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), n => letters[n % letters.length]).join("");
 			id = await request("/lobby/hostWithId?id=" + code + "-" + content, "");
@@ -152,7 +124,7 @@ window.__ikemenLobby = async function (setStatus) {
 				player = ids[0];
 				if (!player) await pause();
 			}
-		} else {
+		} else if (!tabs) {
 			id = room + "-" + content;
 			player = JSON.parse(await request("/lobby/join?id=" + encodeURIComponent(id)));
 		}
@@ -165,7 +137,9 @@ window.__ikemenLobby = async function (setStatus) {
 		}
 		setStatus("Connecting players…");
 		const query = "?lobby_id=" + encodeURIComponent(id) + "&player_id=" + player;
-		if (host) {
+		if (tabs) {
+			await tabs.exchange(pc, localDescription, abort.signal);
+		} else if (host) {
 			await pc.setRemoteDescription(JSON.parse(await request("/offer/get" + query, undefined, true)));
 			await request("/answer/post" + query, await localDescription());
 		} else {
@@ -179,22 +153,26 @@ window.__ikemenLobby = async function (setStatus) {
 		}
 		clearTimeout(timeout);
 		removeLobby();
-		panel.remove();
-		restart.textContent = "Return to lobby";
+		if (!tabs) {
+			panel.remove();
+			restart.textContent = "Return to lobby";
+		}
 		window.__ikemenPeer = {
 			control: channels.control, rollback: channels.rollback, close,
 			playing() {
 				active = true;
 				document.body.append(leave);
+				tabs?.playing();
 			},
-			rewound() { restores++; },
+			rewound() { restores++; tabs?.rewound(restores); },
 			interrupted() { interrupted = true; },
 			result() {
 				if (interrupted || !active) return "Match interrupted. Return to the lobby to reconnect.";
 				return "Match finished · " + restores + (restores === 1 ? " rollback" : " rollbacks");
 			}
 		};
-		return ["-windowed", "-width", "640", "-height", "480", "-rounds", "1", "-time", "15",
+		tabs?.connected();
+		return ["-windowed", "-width", "640", "-height", "480", "-rounds", "1", "-time", tabs ? "45" : "15",
 			"-p1", "kfm", "-p2", "kfm", "-p2.pal", "2", "-draws", "0",
 			"-s", "stages/stage0.def", "-log", "save/webrtc.txt",
 			"-ip", host ? "" : "webrtc"];
@@ -203,3 +181,37 @@ window.__ikemenLobby = async function (setStatus) {
 		throw err;
 	}
 };
+
+async function localRoom(setStatus) {
+	const overlay = document.getElementById("overlay");
+	const panel = document.createElement("section");
+	panel.style.cssText = "display:grid;gap:12px;max-width:min(360px,90vw);text-align:center";
+	panel.innerHTML = `<strong>Local WebRTC · Quick VS</strong>
+		<span>Kung Fu Man vs Kung Fu Man · First to one win</span>
+		<button type="button" id="host-match">Host match</button>
+		<form><input placeholder="Room code" aria-label="Room code" required
+			maxlength="32" pattern="[A-Za-z]+" spellcheck="false" autocapitalize="off" autocomplete="off">
+			<button type="submit">Join match</button></form>
+		<output aria-live="polite"></output>`;
+	for (const item of panel.querySelectorAll("button,input")) {
+		item.style.cssText = "font:inherit;border-radius:5px;border:0;padding:8px 12px;max-width:46vw";
+	}
+	overlay.append(panel);
+	document.getElementById("progress-track").hidden = true;
+	setStatus("Open this page in a second browser on this computer.");
+	const room = await new Promise(resolve => {
+		panel.querySelector("button").onclick = () => resolve("");
+		panel.querySelector("form").onsubmit = event => {
+			event.preventDefault();
+			resolve(panel.querySelector("input").value.trim());
+		};
+	});
+	for (const item of panel.querySelectorAll("button,form")) item.hidden = true;
+	const restart = document.createElement("button");
+	restart.textContent = "Back to lobby";
+	restart.style.cssText = "font:inherit;padding:8px 14px";
+	restart.onclick = () => location.reload();
+	overlay.append(restart);
+
+	return { host: room === "", room, restart, panel };
+}

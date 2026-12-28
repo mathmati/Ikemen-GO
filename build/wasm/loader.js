@@ -290,6 +290,13 @@
 		return rec ? { name: rec.name, size: rec.size, time: rec.time } : null;
 	}
 
+	const readMatchReport = () => readFileText("/ikemen/save/webrtc.txt");
+	// Both participants in the tab demo use the bundled game, even on a shared origin.
+	if (window.__ikemenTabs) {
+		window.__ikemenLoader = { readMatchReport };
+		return;
+	}
+
 	// ---- UI -------------------------------------------------------------------
 	// Keep the picker above the touch controls when visible.
 	const style = document.createElement("style");
@@ -468,8 +475,5 @@
 	refreshStoredUI();
 	syncVisibility();
 
-	window.__ikemenLoader = {
-		applyStoredOverlay, showStatus,
-		readMatchReport: () => readFileText("/ikemen/save/webrtc.txt")
-	};
+	window.__ikemenLoader = { applyStoredOverlay, showStatus, readMatchReport };
 })();

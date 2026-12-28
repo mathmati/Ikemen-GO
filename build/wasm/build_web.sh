@@ -55,6 +55,7 @@ for file in index.html main.js fs-shim.js loader.js touch.js serve.py; do
 done
 if [[ -n "${GGPO_WEBRTC_DIR:-}" ]]; then
 	cat "$web/netplay/lobby.js" "$web/main.js" > "$out/main.js"
+	cp "$web"/netplay/tabs.{html,css,js} "$out/"
 fi
 
 cp LICENCE.txt "$out/LICENCE.txt"

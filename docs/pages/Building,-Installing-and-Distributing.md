@@ -22,11 +22,15 @@ Use trusted content with scripts that match the engine version. Older scripts ca
 
 The browser stores the installed ZIP in IndexedDB. Settings and progress are saved separately for the default game and each ZIP on this site and path. Reinstall the same ZIP to resume. Logs and replays last only for the current session. Clearing site data removes the archive and all saves.
 
-The standard browser build supports offline play. The optional [local WebRTC build](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/BUILDING.md#local-webrtc-quick-vs-experimental) (nightly build only) lets two browsers on the same computer play Quick VS with the stock Kung Fu Man characters and Stage 0. Choose **Host match** in one browser. In the other browser, enter the room code and choose **Join match**. Each player uses the player-one controls. Choose **Leave match** to disconnect or **Return to lobby** after a match to start a new room.
+The standard browser build supports offline play. FLAC and tracker music and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
 
-The local WebRTC lobby checks the mounted game files before connecting (nightly build only). If the room cannot be found, check the code and make sure both players have the same game files. Choose **Reset to default game** to remove an installed ZIP and try again. Saved progress is excluded from the comparison.
+### <a name="quickvs">Local WebRTC Quick VS</a> (nightly build only)
 
-FLAC and tracker music and shadows on 3D models are unavailable. Background videos use the browser's codecs and native video dimensions.
+The optional [local WebRTC build](https://github.com/ikemen-engine/Ikemen-GO/blob/develop/BUILDING.md#local-webrtc-quick-vs-experimental) lets two browsers on the same computer play Quick VS with the stock Kung Fu Man characters and Stage 0. Choose **Host match** in one browser. In the other browser, enter the room code and choose **Join match**. Each player uses the player-one controls. Choose **Leave match** to disconnect or **Return to lobby** after a match to start a new room.
+
+The local WebRTC lobby checks the mounted game files before connecting. If the room cannot be found, check the code and make sure both players have the same game files. Choose **Reset to default game** to remove an installed ZIP and try again. Saved progress is excluded from the comparison.
+
+For the two-tab demo, open `tabs.html` from a static server on localhost or HTTPS. Select **Open player 2**, keep both tabs in the same browser profile and select **Start match**. Keep one tab visible. Player one uses the arrows and Z/X/C or A/S/D. Player two uses I/J/K/L and F/G/H or R/T/Y. The demo uses the bundled fighters and leaves other game saves alone. Choose **Rematch** to play again with the same tabs.
 
 ## <a name="installing_chars">Installing characters and stages</a>
 

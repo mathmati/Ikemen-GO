@@ -136,6 +136,7 @@
 		return out;
 	}
 	function isSavePath(p) {
+		if (globalThis.__ikemenTabs) return false;
 		// Logs and replays can exhaust the storage needed for settings and progress.
 		return /^\/ikemen\/save\/(?!(logs|replays)\/)/i.test(p);
 	}

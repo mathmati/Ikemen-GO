@@ -348,6 +348,18 @@ Quick VS script and rollback enabled. Use **Host match** in one browser and
 enter the room code in the other. Both sides use player-one controls.
 **Return to lobby** reloads the page for a fresh room.
 
+To try Quick VS in two tabs without the lobby process, run
+`python3 serve.py 8081` from `bin/Ikemen_GO-WebRTC` and open
+<http://127.0.0.1:8081/tabs.html> in a desktop browser. Choose **Open player 2**
+and **Start match**. Keep both tabs open and one visible. Either tab accepts
+both sets of keys. Choose **Rematch** to open a fresh room in the same tabs.
+
+The tabs use BroadcastChannel for local pairing, display timing and shared
+keyboard controls. The engine handshake and rollback packets use the two
+WebRTC channels. The demo requires the same browser profile and origin.
+It uses the stock game, with no player saves or custom ZIPs. It does not
+connect separate devices or require a public signaling service.
+
 The six-letter room code only works with the same mounted game files.
 The lobby uses file paths, sizes and ZIP checksums, including any installed
 game overlay. It ignores the save directory. If a room cannot be found,
