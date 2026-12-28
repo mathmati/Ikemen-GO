@@ -4,7 +4,15 @@
 window.__ikemenLobby = async function (setStatus) {
 	const content = await gameContentID("/ikemen");
 	const tabs = window.__ikemenTabs;
-	const {host, room, restart, panel} = tabs ? await tabs.ready(content) : await localRoom(setStatus);
+	const {host, room, restart, panel, cpu} = tabs ? await tabs.ready(content) : await localRoom(setStatus);
+	const args = ["-windowed", "-width", "640", "-height", "480", "-rounds", "1", "-time", tabs ? "45" : "15",
+		"-p1", "kfm", "-p2", "kfm", "-p2.pal", "2", "-draws", "0",
+		"-s", "stages/stage0.def", "-log", "save/webrtc.txt"];
+	if (cpu) {
+		tabs.playing();
+		return [...args, "-p2.ai", "1"];
+	}
+	const paired = tabs && room;
 	let pc;
 	const abort = new AbortController();
 	const channels = {};
@@ -23,7 +31,7 @@ window.__ikemenLobby = async function (setStatus) {
 		leave.disabled = true;
 		channels.control.dc.close();
 	};
-	const timeout = setTimeout(() => abort.abort(), 90000);
+	const timeout = setTimeout(() => abort.abort(), paired ? 15000 : 90000);
 	const pause = () => new Promise(resolve => setTimeout(resolve, 60));
 	const request = async (path, body, poll = false) => {
 		const options = {signal: abort.signal, cache: "no-store"};
@@ -31,7 +39,7 @@ window.__ikemenLobby = async function (setStatus) {
 		for (;;) {
 			const response = await fetch(path, options);
 			if (response.ok) return response.text();
-			if (response.status === 404 && path.startsWith("/lobby/join?")) {
+			if (!paired && response.status === 404 && path.startsWith("/lobby/join?")) {
 				throw Error("No room found for these game files. Check the room code and load the same game as the host.");
 			}
 			if (!poll || response.status !== 404) throw Error("Lobby request failed (" + response.status + ")");
@@ -113,31 +121,37 @@ window.__ikemenLobby = async function (setStatus) {
 		let player;
 		// Keep the visible code short. Different file sets cannot join the
 		// same GGPO lobby or start the WebRTC offer exchange.
-		if (!tabs && host) {
+		if ((!tabs || paired) && host) {
 			const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-			const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), n => letters[n % letters.length]).join("");
+			const code = room || Array.from(crypto.getRandomValues(new Uint8Array(6)), n => letters[n % letters.length]).join("");
 			id = await request("/lobby/hostWithId?id=" + code + "-" + content, "");
-			panel.querySelector("output").textContent = code;
-			setStatus("Enter this room code in the other browser.");
+			if (!paired) {
+				panel.querySelector("output").textContent = code;
+				setStatus("Enter this room code in the other browser.");
+			}
 			while (!player) {
 				const ids = JSON.parse(await request("/lobby/unregisteredPlayers?id=" + encodeURIComponent(id)));
 				player = ids[0];
 				if (!player) await pause();
 			}
-		} else if (!tabs) {
+		} else if (!tabs || paired) {
 			id = room + "-" + content;
-			player = JSON.parse(await request("/lobby/join?id=" + encodeURIComponent(id)));
+			player = JSON.parse(await request("/lobby/join?id=" + encodeURIComponent(id), undefined, paired));
 		}
 		pc = new RTCPeerConnection({iceServers: []});
 		if (host) {
-			pc.ondatachannel = event => register(event.channel);
+			pc.ondatachannel = ({channel}) => {
+				if (paired && channel.label === "ikemen-chat") tabs.chat(channel);
+				else register(channel);
+			};
 		} else {
 			register(pc.createDataChannel("ikemen-control"));
+			if (paired) tabs.chat(pc.createDataChannel("ikemen-chat"));
 			register(pc.createDataChannel("ggpo", {ordered: false, maxRetransmits: 0}));
 		}
 		setStatus("Connecting players…");
 		const query = "?lobby_id=" + encodeURIComponent(id) + "&player_id=" + player;
-		if (tabs) {
+		if (tabs && !paired) {
 			await tabs.exchange(pc, localDescription, abort.signal);
 		} else if (host) {
 			await pc.setRemoteDescription(JSON.parse(await request("/offer/get" + query, undefined, true)));
@@ -172,12 +186,10 @@ window.__ikemenLobby = async function (setStatus) {
 			}
 		};
 		tabs?.connected();
-		return ["-windowed", "-width", "640", "-height", "480", "-rounds", "1", "-time", tabs ? "45" : "15",
-			"-p1", "kfm", "-p2", "kfm", "-p2.pal", "2", "-draws", "0",
-			"-s", "stages/stage0.def", "-log", "save/webrtc.txt",
-			"-ip", host ? "" : "webrtc"];
+		return [...args, "-ip", host ? "" : "webrtc"];
 	} catch (err) {
 		close();
+		if (paired) throw Error("Couldn’t connect to the other player. Search again or play the CPU.");
 		throw err;
 	}
 };

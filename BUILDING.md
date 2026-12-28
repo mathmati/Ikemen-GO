@@ -350,6 +350,14 @@ Quick VS script and rollback enabled. Use **Host match** in one browser and
 enter the room code in the other. Both sides use player-one controls.
 **Return to lobby** reloads the page for a fresh room.
 
+For automatic pairing, open <http://127.0.0.1:8080/find.html> with the lobby
+running. Choose **Find opponent** in two windows on this PC. Both must have
+the same build and game files. After 12 seconds without a match the game
+starts against a level 1 CPU. **Play CPU** skips the search.
+During a human match, **Chat** sends short messages directly to the other
+player. Use **Mute** to hide incoming messages. Chat ends with the match.
+This experiment has no internet matchmaking or relay service.
+
 To try Quick VS in two tabs without the lobby process, run
 `python3 serve.py 8081` from `bin/Ikemen_GO-WebRTC` and open
 <http://127.0.0.1:8081/tabs.html> in a desktop browser. Choose **Open player 2**

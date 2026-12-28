@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Find opponent · Ikemen GO</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tabs.css">
+<link rel="stylesheet" href="find.css">
+</head>
+<body>
+<div id="stage"><canvas id="ikemen-canvas" width="640" height="480" aria-label="Quick VS match"></canvas></div>
+<div id="overlay">
+<header><b><i>IKEMEN</i> <em>GO</em></b><span>Local playtest</span></header>
+<main>
+<p class="tag" id="tag">Quick match &nbsp; / &nbsp; This computer</p>
+<h1 id="heading">Find a <i>fight</i></h1>
+<p class="intro" id="intro">Search for another player on this PC. If nobody joins within 12 seconds, face a beginner CPU.</p>
+<div class="players">
+<section><h2><span>P1</span> Kung Fu Man <small id="p1">You</small></h2></section>
+<b aria-hidden="true">VS</b>
+<section><h2><span>P2</span> Kung Fu Man <small id="p2">Open</small></h2></section>
+</div>
+<div id="progress-track"><div id="progress-bar"></div></div>
+<p id="status" role="status">Loading game…</p>
+<pre id="error" role="alert"></pre>
+<div class="actions">
+<button id="find" class="action" type="button" hidden>Find opponent <span>→</span></button>
+<button id="cancel" type="button" hidden>Cancel search</button>
+<button id="cpu" type="button" hidden>Play CPU</button>
+<a href="./find.html" id="home" class="action" hidden>Back to lobby</a>
+</div>
+<p id="fine">Stage 0 &nbsp; · &nbsp; One 45-second round &nbsp; · &nbsp; Level 1 CPU</p>
+<p id="keys">Move with the arrows. Attack with Z X C or A S D. Touch controls appear in the fight.</p>
+</main>
+<footer id="credit"><a href="LICENCE.txt" target="_blank" rel="noopener">Licences</a></footer>
+</div>
+<div class="hud" hidden><b id="side"></b><output id="stats"></output></div>
+<button id="chat" hidden aria-expanded="false" aria-controls="messages">Chat</button>
+<aside id="messages" aria-label="Match chat" hidden>
+<div class="bar"><strong>Match chat</strong><button id="mute" aria-pressed="false">Mute</button><button id="close" aria-label="Close chat">×</button></div>
+<ol id="lines" role="log" aria-label="Messages"></ol>
+<div class="phrases"><button>Good luck!</button><button>Nice!</button><button>GG!</button></div>
+<form id="compose"><input id="text" maxlength="120" aria-label="Short message" placeholder="Type a message" autocomplete="off" spellcheck="false"><button>Send</button></form>
+<small role="status" id="notice">Only your opponent can see this chat.</small>
+</aside>
+<script src="wasm_exec.js"></script>
+<script src="fs-shim.js"></script>
+<script src="find.js"></script>
+<script src="loader.js"></script>
+<script src="main.js"></script>
+<script src="touch.js"></script>
+</body>
+</html>
