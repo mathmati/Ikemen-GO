@@ -468,5 +468,8 @@
 	refreshStoredUI();
 	syncVisibility();
 
-	window.__ikemenLoader = { applyStoredOverlay, showStatus };
+	window.__ikemenLoader = {
+		applyStoredOverlay, showStatus,
+		readMatchReport: () => readFileText("/ikemen/save/webrtc.txt")
+	};
 })();

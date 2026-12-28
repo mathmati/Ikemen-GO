@@ -130,7 +130,7 @@ async function finish() {
 		...capture,
 		end: document.querySelector("#status").textContent,
 		exit: window.__ikemenBootLog.at(-1),
-		log: (await window.__ikemenLoader.readFile("/ikemen/save/webrtc.txt").catch(() => ""))
+		log: (await window.__ikemenLoader.readMatchReport().catch(() => ""))
 			.replace(/table: 0x[0-9a-f]+/gi, "table")
 	}))));
 }
