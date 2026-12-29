@@ -1,0 +1,48 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#0b0e18;--dim:#9ca8bb;--coral:#ff865f;--aqua:#61e5d6;--edge:#30394b;--u:min(1vw,1.77778vh)}
+body{margin:0;background:#05070e;color:#faf8f5;font:600 calc(var(--u)*1.2)/1.2 Arial,sans-serif;display:grid;min-height:100vh;place-items:center}
+main{width:calc(100*var(--u));height:calc(56.25*var(--u));display:grid;grid-template-columns:3fr 1fr;background:var(--ink)}
+#arena{position:relative;overflow:hidden;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 8% 12%,#732d35aa,transparent 60%),radial-gradient(ellipse at 92% 94%,#095c60aa,transparent 58%),linear-gradient(117deg,#171122 49.9%,#090f1d 50%)}
+#arena:before,#arena:after{position:absolute;content:"";height:1%;width:48%;transform:skew(-25deg);background:var(--coral);top:0;left:-1%}
+#arena:after{background:var(--aqua);inset:auto -1% 0 auto}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:1}
+#slate{width:93%}
+#caption,#mode,#table,footer,small,em{letter-spacing:.1em;text-transform:uppercase;font:700 .88em/1.2 Consolas,monospace}
+#caption{font-size:1.55em;color:var(--aqua);letter-spacing:.22em}
+h1,h2,header b,.fighter{font-weight:1000;letter-spacing:-.045em;font-style:italic;text-transform:uppercase}
+h1{font-size:5.2em;line-height:1.01;margin:.3em 0;overflow-wrap:anywhere}
+#hint{font-size:1.25em;font-weight:500;color:#d2d9eb}
+aside{padding:1.45em 1.3em 1.1em;box-shadow:inset 1px 0 var(--edge);display:flex;flex-direction:column;min-width:0}
+header,#table,li,footer,.fighter{display:flex;align-items:center;justify-content:space-between;gap:.4em}
+header{padding-bottom:1.18em;border-bottom:1px solid var(--edge);margin-bottom:1.75em}
+header b{font-size:1.32em;white-space:nowrap}
+header i{color:var(--coral)}
+small{color:var(--dim);letter-spacing:.04em;font-size:.79em}
+small:before{content:"";display:inline-block;width:.57em;height:.57em;border-radius:50%;background:currentColor;margin-right:.5em;vertical-align:.04em}
+small[data-ok="yes"],#mode{color:var(--aqua)}
+h2{margin:.12em 0 .56em;font-size:2.25em;line-height:1}
+.fighter{padding:.63em .64em .63em .72em;margin-bottom:.32em;font-size:1.48em;line-height:1;background:linear-gradient(105deg,#48242e,#211c2a);border-left:.27em solid var(--coral)}
+.fighter+.fighter{background:linear-gradient(105deg,#10363f,#131e2b);border-color:var(--aqua)}
+.fighter span{min-width:0;overflow:hidden}
+.fighter strong{font-size:1.2em;font-weight:1000}
+em{display:block;color:var(--coral);font-size:.52em;letter-spacing:.07em;margin-bottom:.34em}
+.fighter+.fighter em{color:var(--aqua)}
+#table{margin-top:2.2em;color:var(--dim);padding-bottom:.8em}
+ol{margin:0;padding:0;list-style:none}
+li{border-top:1px solid var(--edge);padding:.86em 0;line-height:1.3;font-size:.98em}
+li span{color:var(--dim);font:700 .82em Consolas,monospace;text-transform:uppercase}
+li.current,li.current span{color:var(--aqua)}
+footer{margin-top:auto;padding-top:1em;border-top:1px solid var(--edge);font-size:.75em;color:var(--dim);letter-spacing:.06em}
+@media(max-aspect-ratio:4/5){
+ body{font-size:4.2vw;min-height:0}
+ main{display:block;width:100%;height:auto}
+ #arena{aspect-ratio:4/3}
+ #slate{font-size:1.6vw}
+ aside{padding:1.2em}
+ header{padding-bottom:.6em;margin-bottom:.8em}
+ h2{font-size:1.75em}
+ #players{display:grid;grid-template-columns:1fr 1fr;gap:.35em}
+ .fighter{font-size:1.1em}
+ #table{margin-top:1em}
+}

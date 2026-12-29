@@ -427,7 +427,7 @@ a QR service. For Windows, use `"$out/invite.exe"` as the output path.
 ```bash
 netplay="$PWD/build/wasm/netplay"
 out="$PWD/bin/Ikemen_GO-WebRTC"
-host_files=("$netplay"/{invite,roster,room,tournament,watch,chat,host,bridge,queue,duel}.go)
+host_files=("$netplay"/{invite,roster,room,tournament,watch,chat,host,bridge,queue,duel,studio}.go)
 go -C "$GGPO_WEBRTC_DIR" test -mod=readonly "${host_files[@]}" "$netplay"/*_test.go
 go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" "${host_files[@]}"
 npm ci --prefix "$netplay" --ignore-scripts
@@ -465,6 +465,19 @@ find.css  find.html  find.js  fs-shim.js  ikemen.wasm  ikemen.wasm.gz
 ikemen.svg  invite-card.js  LICENCE.txt  loader.js  main.js  NOTICES.txt
 room.css  room.js  tabs.css  touch.js  tournament.js  version.txt  wasm_exec.js  watch.js
 ```
+
+Use `Studio.cmd` beside `Host.cmd`, or run `./invite -interactive -studio`,
+to preview a tournament on one PC. Use one profile per player. Open
+the **local broadcast view** in a clean window or an OBS Browser Source
+at 1280 × 720. Only use the printed localhost URL for capture. The
+launcher, organiser and player windows contain private links.
+
+The separate view displays tournament positions under aliases, the
+schedule, confirmed scores and connection status. Anyone on this PC
+with that URL can view the scoreboard. The silent picture appears only
+when both fighters allow spectators. Check custom content for personal
+details before sharing a picture. The view has no room controls or chat
+and does not start a stream. Close the host to end the preview.
 
 Run `Host.cmd` in the extracted folder. Each person can start a separate
 session. Players who want to face each other must join the same invitation.

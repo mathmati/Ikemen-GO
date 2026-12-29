@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Ikemen GO · Tournament view</title>
+<link rel="stylesheet" href="/studio.css">
+<script defer src="/studio.js"></script>
+</head>
+<body>
+<main>
+<section id="arena" aria-label="Game view">
+  <div id="slate">
+    <div id="caption">Tournament room</div>
+    <h1 id="headline">Stand by</h1>
+    <div id="hint">Waiting for the room</div>
+  </div>
+  <img hidden id="video" alt="Shared game">
+</section>
+<aside>
+  <header><b>IKEMEN <i>GO</i></b><small id="status" role="status">Linking</small></header>
+  <div id="mode">Tournament</div>
+  <h2 id="round">Stand by</h2>
+  <section id="players" aria-label="Current match">
+    <div class="fighter"><span id="left"></span><strong id="scoreA"></strong></div>
+    <div class="fighter"><span id="right"></span><strong id="scoreB"></strong></div>
+  </section>
+  <div id="table"><span>Schedule</span><span id="total"></span></div>
+  <ol id="draw"></ol>
+  <footer><span>Seed aliases</span><span id="rate">Silent video</span></footer>
+</aside>
+</main>
+</body>
+</html>

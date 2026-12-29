@@ -126,18 +126,23 @@ func reachable(ctx context.Context, origin string) bool {
 
 func interactiveHost(ln net.Listener, origin, version string, assets *roster) error {
 	fmt.Println("IKEMEN GO  /  QUICK MATCH")
-	fmt.Println("1  This PC only. Use two separate browsers or browser profiles.")
-	fmt.Println("2  Internet test via Cloudflare. Anyone with the full link can join.")
-	fmt.Println("   Cloudflare handles traffic. Direct play can reveal your IP to your opponent.")
-	fmt.Println("   If a direct connection fails, the host relays the game and chat.")
-	fmt.Println("Choose 1 or 2, then press Enter. Press Enter alone to cancel.")
 	in := bufio.NewScanner(os.Stdin)
-	if !in.Scan() {
-		return nil
-	}
-	choice := strings.TrimSpace(in.Text())
-	if choice != "1" && choice != "2" {
-		return nil
+	choice := "1"
+	if *studioMode {
+		fmt.Println("Local studio only. Use separate browser profiles and let both fighters opt into video.")
+	} else {
+		fmt.Println("1  This PC only. Use two separate browsers or browser profiles.")
+		fmt.Println("2  Internet test via Cloudflare. Anyone with the full link can join.")
+		fmt.Println("   Cloudflare handles traffic. Direct play can reveal your IP to your opponent.")
+		fmt.Println("   If a direct connection fails, the host relays the game and chat.")
+		fmt.Println("Choose 1 or 2, then press Enter. Press Enter alone to cancel.")
+		if !in.Scan() {
+			return nil
+		}
+		choice = strings.TrimSpace(in.Text())
+		if choice != "1" && choice != "2" {
+			return nil
+		}
 	}
 
 	ctx, interrupt := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -186,6 +191,13 @@ func interactiveHost(ln net.Listener, origin, version string, assets *roster) er
 	}()
 	if !reachable(ctx, origin) {
 		return errors.New("the game did not become reachable, so the host stopped")
+	}
+	if *studioMode {
+		view, err := game.startStudio()
+		if err != nil {
+			return err
+		}
+		defer view.Close()
 	}
 	deadline, _ := ctx.Deadline()
 	fmt.Println("Organiser link for the host only. Keep this private.")
