@@ -36,6 +36,7 @@ jobs:
     # without merging. Comment filtering that needs an API call is done in the script.
     if: >-
       github.event.sender.type != 'Bot' &&
+      !(github.event_name == 'release' && github.event.repository.fork && github.event.release.prerelease) &&
       (github.event_name != 'pull_request_target' ||
        (github.event.pull_request.user.login != 'dependabot[bot]' &&
         (github.event.action == 'opened' || github.event.pull_request.merged)))
