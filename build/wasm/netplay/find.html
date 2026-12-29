@@ -25,6 +25,7 @@
 <label>Your fighter<select id="fighter"></select></label>
 <label>Practice opponent<select id="sparring"></select></label>
 </div>
+<label id="share-option"><input type="checkbox" id="share"> Allow spectators when both players agree · Game video only</label>
 <details id="host-settings" hidden>
 <summary>Organiser · Match rules</summary>
 <div class="choices">
@@ -56,6 +57,12 @@
 </section>
 <div id="room-note" role="status"></div>
 </div>
+<div id="live" hidden><p class="tag">Live matches</p><div id="streams"></div></div>
+<section id="spectator" hidden>
+<strong id="watch-title"></strong> <small id="watch-status"></small>
+<img id="picture" alt="Live game">
+<button id="stop-watching">Stop watching</button>
+</section>
 <div id="room-people" hidden><p class="tag" id="count"></p><ul id="people"></ul></div>
 <div class="players" hidden>
 <section><h2><span>P1</span> <strong id="char1"></strong> <small id="p1">You</small></h2></section>
@@ -112,6 +119,7 @@
 <script src="bridge.js"></script>
 <script src="room.js"></script>
 <script src="tournament.js"></script>
+<script src="watch.js"></script>
 <script src="challenge.js"></script>
 <script src="find.js"></script>
 <script src="loader.js"></script>

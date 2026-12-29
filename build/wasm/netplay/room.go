@@ -31,6 +31,8 @@ type member struct {
 }
 
 type roomView struct {
+	Live       []broadcast
+	Share      bool
 	Tournament *tournament
 	Ticket     string
 	Me         int
@@ -42,6 +44,7 @@ type roomView struct {
 type action struct {
 	Mode                        string
 	Turn, Target                int
+	Share                       bool
 	Action, Name, Fighter, Game string
 	Rules                       rules
 }
@@ -105,6 +108,7 @@ func (s *playtest) change(v *viewer, a action, now time.Time) error {
 				return errors.New("That name is in use")
 			}
 		}
+		v.share = a.Share
 		v.name, v.fighter, v.game = name, a.Fighter, a.Game
 	case "rules":
 		if s.owner != v {
@@ -146,6 +150,7 @@ func (s *playtest) roomState(w http.ResponseWriter, r *http.Request, v *viewer) 
 	s.updateCup(now)
 	for id, p := range s.rooms {
 		if !now.Before(p.expires) {
+			p.feed.stop()
 			delete(s.rooms, id)
 		}
 	}
@@ -155,6 +160,8 @@ func (s *playtest) roomState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		return
 	}
 	out := roomView{Me: v.stats.Player, Host: v == s.owner, Rules: s.rules}
+	out.Share = v.share
+	out.Live = s.broadcasts(v, now)
 	out.Tournament = s.cup
 	if t := s.cup; t != nil && t.live != "" && t.live == v.reserved {
 		if p := s.rooms[t.live]; p != nil && !p.duel.started {

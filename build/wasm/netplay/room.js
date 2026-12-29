@@ -57,7 +57,7 @@ window.roomUI = (() => {
 
 	async function save() {
 		try {
-			await send({Action:"profile",Game:game,Name:$("nickname").value.trim(),Fighter:$("fighter").value});
+			await send({Share:$("share").checked,Action:"profile",Game:game,Name:$("nickname").value.trim(),Fighter:$("fighter").value});
 			note("");
 			return true;
 		} catch(err) {note(err.message);return false}
@@ -65,7 +65,7 @@ window.roomUI = (() => {
 
 	function lock(value) {
 		busy=value;
-		for(const id of ["nickname","fighter","set-rules"]) $(id).disabled=value;
+		for(const id of ["nickname","fighter","share","set-rules"]) $(id).disabled=value;
 	}
 
 	function practice() {
@@ -82,6 +82,8 @@ window.roomUI = (() => {
 		fill($("arena"),catalog.Stages);
 		await request();
 		const me=player(state.Me);
+		$("share").checked=state.Share;
+		$("share").onchange=save;
 		$("nickname").value=me.Name;
 		$("fighter").value=me.Fighter;
 		$("arena").value=state.Rules.Stage;

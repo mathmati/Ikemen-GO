@@ -45,6 +45,7 @@ type playtest struct {
 }
 
 type viewer struct {
+	share               bool
 	name, fighter, game string
 	seen                time.Time
 	stats               record
@@ -54,6 +55,7 @@ type viewer struct {
 }
 
 type pair struct {
+	feed     *feed
 	picks    lineup
 	finished bool
 	duel     duel
@@ -132,6 +134,7 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 	}
 	for id, room := range s.rooms {
 		if now.After(room.expires) {
+			room.feed.stop()
 			delete(s.rooms, id)
 		}
 	}
@@ -273,7 +276,7 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	origin := r.Header.Get("Origin")
 	site := r.Header.Get("Sec-Fetch-Site")
-	if (origin != "" && origin != s.origin) || ((r.Method == "POST" || path == "/bridge") && origin != s.origin) || (site != "" && site != "none" && site != "same-origin") {
+	if (origin != "" && origin != s.origin) || ((r.Method == "POST" || path == "/bridge" || path == "/watch") && origin != s.origin) || (site != "" && site != "none" && site != "same-origin") {
 		http.Error(w, "Open the original invitation", http.StatusForbidden)
 		return
 	}
@@ -295,6 +298,9 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + path {
 		case "GET /room", "POST /room":
 			s.roomState(w, r, v)
+			return
+		case "GET /watch":
+			s.watch(w, r, v)
 			return
 		case "GET /catalog":
 			h.Set("Content-Type", "application/json")
@@ -321,7 +327,7 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" || r.Method == "HEAD" {
 		switch path {
-		case "/invite-card.js", "/ikemen.svg", "/tournament.js", "/room.js", "/room.css", "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
+		case "/invite-card.js", "/ikemen.svg", "/tournament.js", "/watch.js", "/room.js", "/room.css", "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
 			if path == "/content.zip" || path == "/ikemen.wasm" {
 				h.Set("Cache-Control", "private, max-age=3600, no-transform")
 			}

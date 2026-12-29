@@ -144,6 +144,7 @@ func (s *playtest) updateCup(now time.Time) {
 		}
 	}
 	if p != nil {
+		p.feed.stop()
 		p.finished = true
 	}
 	s.nextTurn("Game interrupted or results did not agree. The organiser can retry or award a walkover.")
@@ -254,6 +255,7 @@ func (s *playtest) tournamentAction(v *viewer, a action, now time.Time) error {
 	case "interrupt":
 		if t.live != "" {
 			if p := s.rooms[t.live]; p != nil {
+				p.feed.stop()
 				p.finished = true
 			}
 			s.updateCup(now)

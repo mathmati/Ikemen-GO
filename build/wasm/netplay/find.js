@@ -149,6 +149,7 @@ window.__ikemenTabs = (() => {
 		$("chat").hidden = channel?.readyState !== "open";
 	}
 	function stop() {
+		window.dispatchEvent(new Event("room-end"));
 		channel?.close();
 		hud.hidden = $("messages").hidden = $("chat").hidden = true;
 		document.body.classList.remove("playing");

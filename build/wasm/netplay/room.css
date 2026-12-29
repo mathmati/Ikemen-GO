@@ -53,3 +53,10 @@ dialog::backdrop{background:#040912dc}
 .tournament #find,.tournament #cpu,.tournament #room-controls .choices label:nth-child(3):has(#sparring),.tournament #overlay main:has(#cup:not([hidden])) :is(#status,#intro,#keys){display:none}
 .tournament #room-controls>.choices{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tournament #room-controls>.choices label:first-child{grid-column:auto}
+
+#share-option{display:flex;align-items:center;gap:8px;margin:10px 0;text-align:left;font-size:14px;color:var(--dim);cursor:pointer}
+#share{margin:0;min-width:18px;height:18px;accent-color:var(--p2)}
+#streams button{margin:4px;background:var(--p2);color:#0b1427;overflow-wrap:anywhere}
+#spectator{margin:14px auto;max-width:640px;padding:12px;overflow-wrap:anywhere;border-top-color:var(--p2)}
+#watch-status{color:var(--p2)}
+#picture{display:block;aspect-ratio:4/3;width:min(100%,80vh);height:auto;background:#000;margin:8px auto;object-fit:contain}

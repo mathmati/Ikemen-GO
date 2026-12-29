@@ -146,6 +146,9 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		if !started && p.duel.started {
 			p.expires = now.Add(15 * time.Minute)
 			if s.assets != nil {
+				if p.members[0].share && p.members[1].share {
+					p.feed = newFeed()
+				}
 				p.picks = lineup{p.members[0].fighter, p.members[1].fighter, s.rules}
 			}
 		}
@@ -159,14 +162,21 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 	if p.finished && !p.duel.counted {
 		state = "cancelled"
 	}
+	feed := ""
+	if !isActive(p, now) {
+		p.feed.stop()
+	} else if side == 0 && p.feed != nil {
+		feed = p.feed.id
+	}
 	picks := p.picks
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(struct {
 		State  string
 		Host   bool
+		Feed   string
 		Lineup lineup
-	}{state, side == 0, picks})
+	}{state, side == 0, feed, picks})
 }
 
 func (s *playtest) standings(w http.ResponseWriter, v *viewer) {

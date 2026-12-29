@@ -44,7 +44,7 @@
 		$("new-cup").hidden=!s.Host || !!t;
 		$("cup").hidden=!t;
 		$("host-settings").hidden=!s.Host || (!!t && t.Phase!=="signup");
-		$("fighter").disabled=$("nickname").disabled=room.busy || !!t?.Ready?.[s.Me];
+		$("share").disabled=$("fighter").disabled=$("nickname").disabled=room.busy || !!t?.Ready?.[s.Me];
 		if(!t){last="";return}
 		const snapshot=JSON.stringify([t,s.Host,s.Players.map(p=>[p.Name,p.Online])]);
 		if(snapshot===last)return;

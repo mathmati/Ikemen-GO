@@ -99,7 +99,7 @@ window.__arcade = (() => {
 		for (let i=0;i<100;i++) {
 			const state = await duel(ticket,"ready");
 			if (state.State === "play") {
-				match = {room:ticket.room, host:state.Host, lineup:state.Lineup};
+				match = {room:ticket.room, host:state.Host, feed:state.Feed, lineup:state.Lineup};
 				reservation = null;
 				return match;
 			}
