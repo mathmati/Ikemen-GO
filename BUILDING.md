@@ -546,6 +546,10 @@ both clients confirm a single result. The host waits up to 30 seconds for
 the second report. A missing or mismatched report leaves the fixture on
 hold for the organiser.
 
+Use `--quick` to test two quick matches instead of a tournament. The test
+disconnects a viewer and drops a rematch reply. It checks that both
+clients receive the same reservation and only the two games score.
+
 For quick play, finish a player match. Once the result is confirmed,
 choose **Rematch** on both devices within 20 seconds. This starts a fresh
 match with the same players, fighters and rules. **Cancel rematch** or

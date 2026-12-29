@@ -8,6 +8,7 @@ const path = require("node:path");
 const {chromium} = require("playwright-core");
 
 const kit = path.resolve(process.argv[2] || "Ikemen-Quick-Match");
+const quick = process.argv.includes("--quick");
 const timing = process.argv.includes("--timing");
 const recovery = process.argv.includes("--recovery");
 const relay = process.argv.includes("--relay");
@@ -133,6 +134,86 @@ async function dropResult(p,afterDelivery) {
 	},afterDelivery);
 }
 
+// Exercise a fresh quick match and its rematch through the same buttons
+// used on desktop and mobile. Watch each game from a separate profile.
+async function quickMatches(owner,guest,watcher) {
+	const fighters=[owner,guest];
+	let searches=0, lost=false, recovered=false;
+	for(const p of fighters) p.on("request",r=>{
+		if (new URL(r.url()).pathname==="/find") searches++;
+	});
+	await watcher.evaluate(()=>{
+		const Socket=window.WebSocket;
+		window.pictures=0;
+		window.WebSocket=class extends Socket {
+			constructor(...args) {
+				super(...args);
+				if(new URL(this.url).pathname==="/watch") window.videoSocket=this;
+			}
+		};
+		document.getElementById("picture").addEventListener("load",()=>window.pictures++);
+	});
+	await owner.click("#find");
+	await guest.tap("#find");
+	for (let game=1;game<=2;game++) {
+		await Promise.all(fighters.map(p=>p.waitForSelector("#leave")));
+		if(relay) for (const p of fighters) assert.equal(await p.getAttribute("body","data-transport"),"relay");
+		await watcher.click("#streams button");
+		await watcher.waitForFunction(()=>document.querySelector("#picture").naturalWidth===480);
+		if(game===1) {
+			if(timing) {
+				const host=await owner.getAttribute("body","data-role")==="P1" ? owner : guest;
+				await checkBackground(host,watcher);
+			}
+			await watcher.evaluate(()=>{
+				window.previousVideo=window.videoSocket;
+				window.previousVideo.close();
+				window.pictures=0;
+			});
+			await watcher.waitForFunction(()=>videoSocket!==previousVideo && pictures>=4,null,{timeout:12000});
+		}
+		await owner.keyboard.press("ArrowRight",{delay:700});
+		await guest.keyboard.press("x",{delay:150});
+		await Promise.all(fighters.map(async p=>{
+			await p.waitForSelector("#rematch",{timeout:90000});
+			const rows=await p.evaluate(()=>fetch("/standings").then(r=>r.json()).then(s=>s.Rows));
+			assert.equal(rows.length,2);
+			for(const r of rows) assert.equal(r.Wins+r.Draws+r.Losses,game);
+		}));
+		await watcher.waitForSelector("#spectator",{state:"hidden"});
+		if(game===1) {
+			// Drop the first reply carrying the new ticket. The host must
+			// issue that exact reservation again without requeueing either seat.
+			let ticket;
+			await guest.route("**/duel?*action=rematch",async route=>{
+				const response=await route.fetch();
+				const {Next}=await response.json();
+				if(Next && !lost) {
+					ticket=Next;
+					lost=true;
+					await route.abort();
+					return;
+				}
+				if(lost) recovered=Next===ticket;
+				await route.fulfill({response});
+			});
+			await owner.click("#rematch");
+			await guest.tap("#rematch");
+		}
+	}
+	assert(lost && recovered);
+	assert.equal(searches,2);
+	await owner.click("#rematch");
+	await owner.click("#rematch");
+	await owner.waitForFunction(()=>document.querySelector("#intro").textContent.includes("cancelled"));
+	await Promise.all(fighters.map(async p=>{
+		await p.click("#home");
+		await p.waitForSelector("#find");
+	}));
+	assert.deepEqual(errors,[]);
+	console.log("PASS spectator reconnect, confirmed rematch, lost reply, cancellation and lobby return");
+}
+
 async function run() {
 	host.stdin.write("1\n");
 	const organiser = await readInvitation(), player = await readInvitation();
@@ -154,6 +235,7 @@ async function run() {
 		await dropResult(guest,false);
 	}
 	for (const p of [owner,guest]) await p.check("#share");
+	if (quick) return quickMatches(owner,guest,watcher);
 	await owner.click("#new-cup summary");
 	await owner.selectOption("#mode","knockout");
 	await owner.click("#create");
