@@ -124,7 +124,7 @@ func reachable(ctx context.Context, origin string) bool {
 	}
 }
 
-func interactiveHost(ln net.Listener, origin, version string) error {
+func interactiveHost(ln net.Listener, origin, version string, assets *roster) error {
 	fmt.Println("IKEMEN GO  /  QUICK MATCH")
 	fmt.Println("1  This PC only. Use two separate browsers or browser profiles.")
 	fmt.Println("2  Internet test via Cloudflare. Anyone with the full link can join.")
@@ -177,6 +177,7 @@ func interactiveHost(ln net.Listener, origin, version string) error {
 		}
 	}
 	game := newTest(origin, version)
+	game.assets = assets
 	srv := gameServer(game)
 	defer srv.Close()
 	go func() {

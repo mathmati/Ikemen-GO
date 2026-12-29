@@ -425,7 +425,7 @@ Build the extra host from the GGPO module so it uses the same dependencies.
 netplay="$PWD/build/wasm/netplay"
 out="$PWD/bin/Ikemen_GO-WebRTC"
 go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" \
-  "$netplay/invite.go" "$netplay/host.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
+  "$netplay/invite.go" "$netplay/roster.go" "$netplay/host.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
 python3 "$netplay/prepare.py" "$out"
 cd "$out"
 ./invite -interactive
@@ -444,7 +444,7 @@ Use a fresh build directory for this host. The packaging script adds the
 engine size and checksum to the loader. Run it again after rebuilding.
 
 For a portable Windows host, put `build/wasm/netplay/Host.cmd` at the
-top of an empty directory. Put `invite.exe` in `bin/` and only the
+top of an empty directory, alongside `Add content.cmd` and `Choose-Zips.ps1`. Put `invite.exe` in `bin/` and only the
 following prepared files in `game/`. Keep saves and launcher state out
 of the package.
 
@@ -475,6 +475,21 @@ For a manual internet test, omit both flags and pass the exact assigned
 HTTPS Quick Tunnel origin on standard input after connecting the tunnel to
 the printed loopback address. Keep the first window open. Never expose
 the development server or its game picker.
+
+### Room content
+
+Use **Add content.cmd** or copy trusted ZIPs into `Add-ons` beside
+`Host.cmd`. Restart the host after changing the contents. The launcher lists
+the resulting roster before you choose a connection. Guests can download
+the game files, so only share content you have permission to redistribute.
+Remove unwanted ZIPs before starting. The original game archive stays intact.
+
+Use `chars/guest/guest.def` and its dependencies or `stages/arena.def` with
+the matching stage resources. Standard single-fighter ZIPs with a top-level
+definition are also accepted. Keep file names and case consistent. The host
+allows up to 256 MiB of additional uncompressed resources and rejects
+overlapping paths. It checks required sprites and animations, but a complete
+compatibility test still requires playing the character or stage.
 
 ### Change a Quick Match fighter
 

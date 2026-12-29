@@ -28,6 +28,7 @@ import (
 const lifetime = 2 * time.Hour
 
 type playtest struct {
+	assets   *roster
 	origin   string
 	secret   string
 	until    time.Time
@@ -263,6 +264,19 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Open the original invitation.", http.StatusForbidden)
 		return
 	}
+	if s.assets != nil {
+		switch r.Method + " " + path {
+		case "GET /catalog":
+			h.Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(s.assets.catalog)
+			return
+		case "GET /content.zip", "HEAD /content.zip":
+			h.Set("Cache-Control", "private, max-age=3600, no-transform")
+			h.Set("ETag", fmt.Sprintf("%q", s.assets.version))
+			s.assets.serve(w, r)
+			return
+		}
+	}
 	if r.Method == "POST" && path == "/duel" {
 		s.duelState(w, r, v)
 		return
@@ -313,6 +327,7 @@ func gameServer(test *playtest) *http.Server {
 
 func main() {
 	interactive := flag.Bool("interactive", false, "choose local or internet play")
+	addons := flag.String("addons", "", "folder of trusted add-on ZIPs")
 	port := flag.Int("port", 0, "loopback port")
 	preview := flag.Bool("preview", false, "local browser test")
 	flag.Parse()
@@ -320,15 +335,34 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	assets, err := loadRoster("content.zip", *addons)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer assets.close()
+	if *interactive {
+		fmt.Println("Room content")
+		for _, list := range [][]asset{assets.Fighters, assets.Stages} {
+			names := []string{}
+			for _, item := range list {
+				names = append(names, item.Name)
+			}
+			fmt.Println(strings.Join(names, " / "))
+		}
+		fmt.Println("Everyone with the link can download these files. Share only trusted content you have permission to distribute.")
+	}
 	ln, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
+		assets.close()
 		log.Fatal(err)
 	}
 	origin := "http://" + ln.Addr().String()
 	defer ln.Close()
 	if *interactive {
-		if err := interactiveHost(ln, origin, strings.TrimSpace(string(data))); err != nil {
-			log.Fatal(err)
+		if err := interactiveHost(ln, origin, strings.TrimSpace(string(data)), assets); err != nil {
+			log.Print(err)
+			assets.close()
+			os.Exit(1)
 		}
 		return
 	}
@@ -343,6 +377,7 @@ func main() {
 		}
 	}
 	test := newTest(origin, strings.TrimSpace(string(data)))
+	test.assets = assets
 	fmt.Println(test.origin + "/#" + url.PathEscape(test.secret))
 	srv := gameServer(test)
 	time.AfterFunc(lifetime, func() { srv.Close() })

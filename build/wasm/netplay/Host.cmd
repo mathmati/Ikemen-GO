@@ -2,7 +2,7 @@
 setlocal
 title Ikemen GO Quick Match
 cd /d "%~dp0game" || goto failed
-"..\bin\invite.exe" -interactive
+"..\bin\invite.exe" -interactive -addons "..\Add-ons"
 if errorlevel 1 goto failed
 exit /b 0
 :failed
