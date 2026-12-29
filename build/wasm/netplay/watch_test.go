@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"golang.org/x/net/websocket"
 )
 
 func TestLiveConsent(t *testing.T) {
@@ -97,5 +99,49 @@ func TestPicturePacing(t *testing.T) {
 	resume := start.Add(time.Minute)
 	if !acceptPicture(&next, resume) || acceptPicture(&next, resume.Add(time.Millisecond)) {
 		t.Fatal("a pause accumulated burst credit")
+	}
+}
+
+func TestLivePublisherReconnect(t *testing.T) {
+	f := newFeed()
+	defer f.stop()
+	f.viewers[1] = make(chan []byte, 1)
+	left := make(chan struct{}, 3)
+	srv := httptest.NewServer(websocket.Handler(func(c *websocket.Conn) {
+		f.publish(c)
+		left <- struct{}{}
+	}))
+	defer srv.Close()
+	connect := func() *websocket.Conn {
+		t.Helper()
+		c, err := websocket.Dial("ws"+srv.URL[4:], "", srv.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.SetDeadline(time.Now().Add(3 * time.Second))
+		t.Cleanup(func() { c.Close() })
+		return c
+	}
+	for range 2 {
+		c := connect()
+		var count int
+		if err := websocket.JSON.Receive(c, &count); err != nil || count != 1 {
+			t.Fatal("lost subscriber", count, err)
+		}
+		c.Close()
+		select {
+		case <-left:
+		case <-time.After(3 * time.Second):
+			t.Fatal("publisher did not detach")
+		}
+		if !f.live() {
+			t.Fatal("lost feed between connections")
+		}
+	}
+	f.stop()
+	c := connect()
+	var count int
+	if err := websocket.JSON.Receive(c, &count); err == nil || f.live() {
+		t.Fatal("a closed feed must not reopen")
 	}
 }

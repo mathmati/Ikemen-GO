@@ -25,6 +25,7 @@ type feed struct {
 	mu        sync.Mutex
 	id        string
 	publisher *websocket.Conn
+	grace     *time.Timer
 	viewers   map[int]chan []byte
 	changed   chan struct{}
 	done      chan struct{}
@@ -45,6 +46,9 @@ func (f *feed) stop() {
 		return
 	default:
 		close(f.done)
+		if f.grace != nil {
+			f.grace.Stop()
+		}
 	}
 	if f.publisher != nil {
 		f.publisher.SetDeadline(time.Now())
@@ -65,7 +69,7 @@ func (f *feed) live() bool {
 	case <-f.done:
 		return false
 	default:
-		return f.publisher != nil
+		return f.publisher != nil || f.grace != nil
 	}
 }
 
@@ -107,19 +111,44 @@ func acceptPicture(next *time.Time, now time.Time) bool {
 
 func (f *feed) publish(c *websocket.Conn) {
 	f.mu.Lock()
-	if f.publisher != nil {
+	select {
+	case <-f.done:
+		f.mu.Unlock()
+		return
+	default:
+	}
+	if f.publisher != nil || (f.grace != nil && !f.grace.Stop()) {
 		f.mu.Unlock()
 		return
 	}
+	f.grace = nil
 	f.publisher = c
 	f.notify()
 	f.mu.Unlock()
-	defer f.stop()
+	// Keep existing viewers for a brief publisher reconnect. A match
+	// ending or consent being revoked still closes the feed immediately.
+	left, sent := make(chan struct{}), make(chan struct{})
+	defer func() {
+		close(left)
+		c.SetDeadline(time.Now())
+		<-sent
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.publisher = nil
+		select {
+		case <-f.done:
+		default:
+			f.grace = time.AfterFunc(9*time.Second, f.stop)
+		}
+	}()
 	c.MaxPayloadBytes = 128 * 1024
 	// The publisher captures the game canvas only while someone is watching.
 	go func() {
+		defer close(sent)
 		for {
 			select {
+			case <-left:
+				return
 			case <-f.done:
 				return
 			case <-f.changed:
@@ -128,7 +157,7 @@ func (f *feed) publish(c *websocket.Conn) {
 				f.mu.Unlock()
 				c.SetWriteDeadline(time.Now().Add(3 * time.Second))
 				if websocket.JSON.Send(c, count) != nil {
-					f.stop()
+					c.SetReadDeadline(time.Now())
 					return
 				}
 			}
@@ -141,6 +170,7 @@ func (f *feed) publish(c *websocket.Conn) {
 			return
 		}
 		if acceptPicture(&next, time.Now()) && !f.push(data) {
+			f.stop()
 			return
 		}
 	}
@@ -168,8 +198,10 @@ func (f *feed) subscribe(c *websocket.Conn, id int) {
 	f.mu.Unlock()
 	defer func() {
 		f.mu.Lock()
-		delete(f.viewers, id)
-		f.notify()
+		if f.viewers[id] == frames {
+			delete(f.viewers, id)
+			f.notify()
+		}
 		f.mu.Unlock()
 	}()
 	// A spectator may only receive frames. Close on data or disconnect.
@@ -183,6 +215,8 @@ func (f *feed) subscribe(c *websocket.Conn, id int) {
 	for {
 		select {
 		case <-f.done:
+			c.SetWriteDeadline(time.Now().Add(time.Second))
+			websocket.Message.Send(c, "ended")
 			return
 		case <-left:
 			return

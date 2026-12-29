@@ -554,6 +554,8 @@ sends a silent 480 × 360 game view to the host while spectators are present.
 Only one picture is encoded at a time. Local sessions target up to 30 fps.
 Internet sessions target up to 18 fps and use a smaller upload budget.
 When the publishing browser reports data saver mode the limit is 10 fps.
+If the video connection drops, the viewer retries the same match.
+Choose **Stop watching** to cancel. Leaving a fight ends the match.
 Slow viewers skip frames. Room messages and video go through the host.
 
 During a match, use **Leave match**. Check that no win is awarded. The

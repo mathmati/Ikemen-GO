@@ -38,7 +38,7 @@ In the separate Fight Rooms build, both players select **Fight**. The loading sc
 
 For a local tournament preview, start `Studio.cmd` and open the separate localhost view in a browser window or OBS Browser Source at 1280 × 720. It displays aliases and scores. Only capture that view. Keep invitation links, the launcher and chat off screen. Both players must allow spectators for silent gameplay video.
 
-To share a match, both players must enable **Allow spectators** before pairing. Other room members can select **Watch** once the fight starts. They see a silent video of the game. The picture rate adapts to available capacity. Internet rooms use less bandwidth and the publishing browser’s data saver setting reduces it further when supported. The room host carries that video and room chat.
+To share a match, both players must enable **Allow spectators** before pairing. Other room members can select **Watch** once the fight starts. They see a silent video of the game. The picture rate adapts to available capacity. Internet rooms use less bandwidth and the publishing browser’s data saver setting reduces it further when supported. The viewer tries to reconnect to the same match after a brief interruption. The room host carries that video and room chat.
 
 After cancelling a load, both players can search again. The host checks both reports before awarding points. If the two reports disagree or only one arrives, the organiser can retry the fixture. A round robin rotates players between sides. For an odd number of entries, each player gets one bye and plays equally often on both sides.
 

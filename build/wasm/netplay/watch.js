@@ -20,14 +20,16 @@
 	const $ = id => document.getElementById(id);
 	const url = id => (location.protocol==="https:"?"wss://":"ws://")+location.host+"/watch?id="+encodeURIComponent(id);
 	const room=window.roomUI;
-	let source, viewer, watching, last="";
+	const retries=[350,750,1500,2700];
+	let source, viewer, watching, last="", sendRetry, viewRetry, stalled;
 	function endStream(){
+		clearTimeout(sendRetry);
 		source?.close();
 		source=null;
 	}
 	// A silent view of the game. Never capture the screen,
 	// overlay controls or match chat. Do no encoding while the room is empty.
-	function publish(id) {
+	function publish(id,attempt=0) {
 		const game=$("ikemen-canvas");
 		if(!game.captureStream) return;
 		const ws=source=new WebSocket(url(id)+"&publish=1");
@@ -112,6 +114,8 @@
 			video.srcObject=null;
 		}
 		ws.onmessage=({data})=>{
+			if(ws!==source) return;
+			attempt=0;
 			if(!Number(data)) return stop();
 			if(timer) return;
 			try {
@@ -122,7 +126,12 @@
 				window.addEventListener("ikemen-peer-frame",frame);
 			} catch {ws.close()}
 		};
-		ws.onclose=stop;
+		ws.onclose=()=>{
+			stop();
+			if(source!==ws) return;
+			source=null;
+			if(attempt<retries.length) sendRetry=setTimeout(()=>publish(id,attempt+1),retries[attempt]);
+		};
 	}
 	window.addEventListener("room-match",({detail})=>{
 		stopWatching();
@@ -135,6 +144,8 @@
 
 	const panel=$("spectator"), picture=$("picture");
 	function stopWatching(){
+		clearTimeout(viewRetry);
+		clearTimeout(stalled);
 		const ws=viewer;
 		viewer=watching=null;
 		ws?.close();
@@ -151,21 +162,45 @@
 		$("live").hidden=true;
 		$("watch-title").textContent=title;
 		$("watch-status").textContent="Joining live view…";
+		connect(id,0);
+		panel.scrollIntoView({block:"nearest"});
+	}
+	function connect(id,attempt){
+		if(watching!==id) return;
 		const ws=viewer=new WebSocket(url(id));
+		function waitForPicture(){
+			clearTimeout(stalled);
+			stalled=setTimeout(()=>{
+				if(viewer===ws) {
+					$("watch-status").textContent="Waiting for video…";
+					ws.close();
+				}
+			},4000);
+		}
+		waitForPicture();
 		ws.onmessage=({data})=>{
-			if(ws!==viewer || !data.size || data.size>131072) return;
+			if(ws!==viewer) return;
+			if(data==="ended") return stopWatching();
+			if(!data.size || data.size>131072) return;
+			attempt=0;
+			waitForPicture();
 			const previous=picture.src;
 			picture.src=URL.createObjectURL(data.slice(0,data.size,"image/jpeg"));
 			if(previous) URL.revokeObjectURL(previous);
 			$("watch-status").textContent="Live · Silent";
 		};
 		ws.onclose=()=>{
-			if(viewer===ws){
+			if(viewer!==ws) return;
+			clearTimeout(stalled);
+			viewer=null;
+			if(attempt>=retries.length){
 				stopWatching();
-				room.note("Live view ended.");
+				room.note("Live view unavailable. Try watching again.");
+				return;
 			}
+			$("watch-status").textContent="Reconnecting live view…";
+			viewRetry=setTimeout(()=>connect(id,attempt+1),retries[attempt]);
 		};
-		panel.scrollIntoView({block:"nearest"});
 	}
 	window.addEventListener("room-state",({detail:s})=>{
 		if(room.playing) return;
