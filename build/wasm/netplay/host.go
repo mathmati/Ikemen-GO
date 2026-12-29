@@ -96,14 +96,27 @@ func quickTunnel(ctx context.Context, stop context.CancelFunc, children *sync.Wa
 	}
 }
 
+// Quick Tunnel registration can finish several minutes before the public
+// name resolves. Recreating the tunnel would restart that wait.
+func landingTimeout(origin string) time.Duration {
+	if origin != "" && tunnelOrigin.FindString(origin) == origin {
+		return 18 * time.Minute
+	}
+	return 3 * time.Minute
+}
+
 // Check the public landing page before showing an invitation. The probe
 // never sends the secret or follows redirects.
 func reachable(ctx context.Context, origin string) bool {
 	client := http.Client{Timeout: 6 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}}
-	limit, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	timeout := landingTimeout(origin)
+	limit, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	started := time.Now()
+	nextNotice := time.Minute
+	delay := 3 * time.Second
 	for {
 		req, err := http.NewRequestWithContext(limit, "GET", origin+"/", nil)
 		if err != nil {
@@ -116,10 +129,16 @@ func reachable(ctx context.Context, origin string) bool {
 				return true
 			}
 		}
+		if elapsed := time.Since(started); elapsed >= nextNotice && timeout > 3*time.Minute {
+			fmt.Printf("Waiting for the public game address (%d of %d minutes). Press Enter to stop.\n",
+				int(elapsed/time.Minute), int(timeout/time.Minute))
+			nextNotice += time.Minute
+			delay = 10 * time.Second
+		}
 		select {
 		case <-limit.Done():
 			return false
-		case <-time.After(3 * time.Second):
+		case <-time.After(delay):
 		}
 	}
 }
@@ -189,7 +208,14 @@ func interactiveHost(ln net.Listener, origin, version string, assets *roster) er
 		srv.Serve(ln)
 		stop()
 	}()
+	if choice == "2" {
+		fmt.Println("Checking the public game address. This can take several minutes. Keep this window open.")
+	}
 	if !reachable(ctx, origin) {
+		if ctx.Err() != nil {
+			fmt.Println("Host stopped.")
+			return nil
+		}
 		return errors.New("the game did not become reachable, so the host stopped")
 	}
 	if *studioMode {

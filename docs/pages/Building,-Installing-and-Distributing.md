@@ -34,6 +34,8 @@ For the two-tab demo, open `tabs.html` from a static server on localhost or HTTP
 
 The **Fullscreen** button in Fight Rooms keeps the game in proportion. On wider screens, expect side margins. Move the pointer or tap above the pads to reveal hidden controls. The gamepad button toggles the touch pads.
 
+Internet rooms use a temporary address. The Windows host checks that the page opens before showing the links. If you see a waiting message, keep the window open. The check can take up to 18 minutes. Press Enter to stop it.
+
 In the separate Fight Rooms build, both players select **Fight**. The loading screen shows the fighters, stage, connection status and elapsed time. If the connection stalls, choose **Return to lobby** and try again. A relay can carry the match if a direct connection fails. Keep both games visible, as a browser or phone can suspend a background tab.
 
 For a local tournament preview, start `Studio.cmd` and open the separate localhost view in a browser window or OBS Browser Source at 1280 × 720. It displays aliases and scores. Only capture that view. Keep invitation links, the launcher and chat off screen. Both players must allow spectators for silent gameplay video.

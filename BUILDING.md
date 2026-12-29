@@ -440,7 +440,10 @@ Include the appropriate game and dependency credits in NOTICES.txt before
 sharing any build. Choose **1** for two browsers on this PC or **2** to
 start a temporary [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
 Install cloudflared separately for the internet option. The host checks
-the landing page before printing two links. Open the organiser link
+the landing page before printing two links. A new public address may take
+several minutes to work. Leave the window open. The host waits up to 18
+minutes and shows progress once a minute. Restarting assigns a different
+address and starts the wait again. Open the organiser link
 yourself and share only the player link. Use one profile per player.
 Anyone with the full link can join. The host accepts up to 32 browser
 sessions. Each host has its own queue. Keep the window open and press
