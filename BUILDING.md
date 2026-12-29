@@ -419,13 +419,17 @@ The release CI bundles these automatically.
 
 Build the separate WebRTC game above with GGPO be5d1da. The invite host
 uses that build's game files and the same GGPO signaling service.
-Build the extra host from the GGPO module so it uses the same dependencies.
+Set `GGPO_WEBRTC_DIR` to the absolute path to the same GGPO checkout.
+Run the following from the engine root in Bash with Go, Python 3 and npm.
+The QR library is packaged locally. The browser sends no invitations to
+a QR service. For Windows, use `"$out/invite.exe"` as the output path.
 
 ```bash
 netplay="$PWD/build/wasm/netplay"
 out="$PWD/bin/Ikemen_GO-WebRTC"
-go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" \
-  "$netplay/invite.go" "$netplay/roster.go" "$netplay/room.go" "$netplay/tournament.go" "$netplay/watch.go" "$netplay/chat.go" "$netplay/host.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
+host_files=("$netplay"/{invite,roster,room,tournament,watch,chat,host,bridge,queue,duel}.go)
+go -C "$GGPO_WEBRTC_DIR" test -mod=readonly "${host_files[@]}" "$netplay"/*_test.go
+go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" "${host_files[@]}"
 npm ci --prefix "$netplay" --ignore-scripts
 python3 "$netplay/prepare.py" "$out"
 cd "$out"
@@ -436,8 +440,8 @@ Include the appropriate game and dependency credits in NOTICES.txt before
 sharing any build. Choose **1** for two browsers on this PC or **2** to
 start a temporary [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
 Install cloudflared separately for the internet option. The host checks
-the landing page before printing the full invitation. Share this link
-privately and open it in two browser profiles or on two devices.
+the landing page before printing two links. Open the organiser link
+yourself and share only the player link. Use one profile per player.
 Anyone with the full link can join. The host accepts up to 32 browser
 sessions. Each host has its own queue. Keep the window open and press
 Enter to stop. The game runs on a random loopback port in both modes.
@@ -450,10 +454,10 @@ following prepared files in `game/`. Keep saves and launcher state out
 of the package.
 
 ```text
-bridge.js  challenge.js  content.zip  enter.html  enter.js
+bridge.js  challenge.js  chat.js  content.zip  enter.html  enter.js
 find.css  find.html  find.js  fs-shim.js  ikemen.wasm  ikemen.wasm.gz
-LICENCE.txt  loader.js  main.js  NOTICES.txt  room.css  room.js  tabs.css  touch.js
-version.txt  wasm_exec.js
+ikemen.svg  invite-card.js  LICENCE.txt  loader.js  main.js  NOTICES.txt
+room.css  room.js  tabs.css  touch.js  tournament.js  version.txt  wasm_exec.js  watch.js
 ```
 
 Run `Host.cmd` in the extracted folder. Each person can start a separate
@@ -466,7 +470,7 @@ During practice, **Fight now** accepts a new challenger and starts a fresh
 match at full health. **Keep practising** closes the open challenge.
 Session standings count only human matches with matching reports.
 Wins earn three points and draws earn one. Scores expire with the session.
-Chat and game traffic use a direct WebRTC connection if
+Match chat and game traffic use a direct WebRTC connection if
 both players can connect, or a paired WebSocket through the host otherwise.
 Direct play can reveal IP addresses to the other player. The relay can see
 traffic and may add latency. This experiment is intended for trusted players.
@@ -496,8 +500,29 @@ compatibility test still requires playing the character or stage.
 
 The host window shows two separate links. Open the organiser link on a
 trusted device to choose the stage, round length and wins required. Keep
-that link private. Share the **player** link or use **Copy invite**, which
-always copies the player link. Players can join the same room from separate
+that link private. Share the **player** link. Both **Copy invite** and **QR** use the player link.
+Local invitations only work on the host PC. Players can join the same room from separate
 browser profiles or devices. Each player enters a name, picks their fighter
 and chooses **Fight**. The practice opponent only affects CPU play. Both
 players receive the same locked matchup before the game starts.
+
+### Test a fight room
+
+On Windows with Chrome and `playwright-core` installed, run
+`node build/wasm/netplay/room-smoke.cjs /path/to/Ikemen-Quick-Match`.
+This starts a temporary loopback host with the stock roster and three
+separate browser profiles. It checks the player invitation, tournament
+pairing, live picture, chat, confirmed results and return to the lobby.
+
+For a manual test, start with **Organise a tournament**, open registration
+and enter from two profiles. Enable **Allow spectators** in both. Start
+the tournament and ready both players. Use **Watch** in a third profile.
+Each player browser runs the game. When both agree to share, player one
+sends a silent 480 × 360 game view to the host while spectators are present.
+Slow viewers skip frames. Room messages and video go through the host.
+
+During a match, use **Leave match**. Check that no win is awarded. The
+organiser can retry the fixture or explicitly award a walkover. Results
+are for friendly play and rely on the two players’ reports. A tournament
+lasts at most as long as the two-hour room. For a larger group, use short
+rounds or single elimination.

@@ -6,26 +6,39 @@ This is my browser development branch. [PR #4310](https://github.com/ikemen-engi
 
 ## Host a Quick Match
 
-[**Download the Windows x64 host kit**](https://github.com/mathmati/Ikemen-GO/releases/download/quick-match-v0.1.0-test.1/Ikemen-GO-Quick-Match-Windows.zip) · [Test release, checksum and setup](https://github.com/mathmati/Ikemen-GO/releases/tag/quick-match-v0.1.0-test.1) · [Build from source](BUILDING.md#temporary-invite-experiment)
+[**Download Fight Rooms for Windows x64**](https://github.com/mathmati/Ikemen-GO/releases/download/quick-match-v0.2.0-test.1/Ikemen-GO-Fight-Rooms-Windows.zip) · [Release notes and checksum](https://github.com/mathmati/Ikemen-GO/releases/tag/quick-match-v0.2.0-test.1) · [Build from source](BUILDING.md#temporary-invite-experiment) · [Original two-player test](https://github.com/mathmati/Ikemen-GO/releases/tag/quick-match-v0.1.0-test.1)
 
-I played a match between my Android phone and PC. You can host your own session using the Windows kit. Your opponent just needs a browser.
+Only the host needs the Windows kit. Everyone else joins in a browser. I played the earlier two-player build between my Android phone and PC. This test adds shared rosters, tournaments, live viewing and room chat.
 
-1. Extract the ZIP and open **Host.cmd**. The test build is unsigned. Choose **1** for two separate browser profiles on one PC. To play from a phone or another computer, install [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) on the host and choose **2**.
-2. Open the full invitation on both devices. Share it privately using **Copy invite**. Each host has its own queue.
-3. Choose **Fight** on both devices. The first player can **Wait** or **Practise vs CPU**. When a challenger arrives during practice, choose **Fight now** for a fresh round. The separate **Play CPU** button starts a solo match.
-4. Keep both games visible. Use the touch controls or the arrow keys and Z X C / A S D. For another round, both players return to the lobby and choose **Fight**. Press Enter in the host window to stop the session.
+1. Extract the whole ZIP and run **Host.cmd**. The test build is unsigned. Choose **1** for separate browser profiles on this PC. For a phone or another computer, install [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) on the host and choose **2**.
+2. Open the **organiser link** yourself. Keep it private. Use **Copy invite** or **QR** inside the room to share the player link with trusted friends. You can save the QR as a PNG. The code shown on this page opens the download page.
+3. Pick a name and fighter. Choose **Fight** on both devices. The first player can **Wait** or **Practise vs CPU**, then accept a challenger for a fresh round. Use touch controls or the arrow keys and Z X C / A S D. Keep the game visible.
+4. Choose **Back to lobby** after each match. Keep the host PC awake. Press Enter in its host window to stop the room.
 
 <p>
-  <img src="showcase/quick-match.png" width="30%" alt="Quick Match lobby with Fight and Play CPU">
-  <img src="showcase/challenger.png" width="30%" alt="A challenger arrives during CPU practice">
-  <img src="showcase/direct-play.png" width="30%" alt="A direct match with touch controls in Chrome">
+  <a href="https://github.com/mathmati/Ikemen-GO/releases/tag/quick-match-v0.2.0-test.1"><img src="showcase/host-kit.png" width="27%" alt="Scan for the public host kit download"></a>
+  <img src="showcase/challenger.png" width="23%" alt="A challenger arrives during CPU practice">
+  <img src="showcase/direct-play.png" width="23%" alt="Direct play with touch controls">
 </p>
 
-This test uses Kung Fu Man on both sides, Stage 0 and one 45-second round. The host serves the same game to both players. Quick Match has no character select screen. Hosts can [change the fixed matchup](BUILDING.md#change-a-quick-match-fighter) in a separate copy of the kit. The [offline browser build](https://mathmati.github.io/Ikemen-GO/test/a68a829/) supports **Load game…** for your own content.
+### Play with your own roster
 
-**Share only with a trusted opponent.** Anyone with the full link can join. The host needs to stay awake. Internet mode uses a temporary Cloudflare Quick Tunnel for up to two hours. Direct play can reveal players’ IP addresses to each other. If WebRTC cannot connect, the host relays the game and chat through Cloudflare and can see that traffic.
+Before opening the host, use **Add content.cmd** or copy trusted character and stage ZIPs into `Add-ons`. Everyone receives the same game. Only share content you have permission to distribute. Check each addition in **Play CPU** first. See [room content](BUILDING.md#room-content) for layouts and limits.
 
-In local Chrome tests, direct and relay matches each finished with all 3,253 recorded checksums matching. If you try this on different networks, I’d like to know which devices and browsers you used, whether you saw **Direct** or **Relay**, and whether the results agreed. Please keep invitations, network addresses and private chat out of screenshots.
+### Run a tournament
+
+The organiser sets the stage, seconds per round and wins required. Choose **Organise a tournament** to open registration. Each of the 2–8 competitors selects **Enter tournament**, including the organiser if playing. Start the tournament and choose **Ready to fight** when your pairing comes up.
+
+* **Round robin** awards three points for a win and one for a draw. Tied leaders play a knockout.
+* **Single elimination** advances the winner. Draws are replayed.
+* **Spectators** can choose **Watch** if both players tick **Allow spectators** before starting. The silent view shows just the game. Up to eight spectators can watch a fight.
+* **Room chat** includes everyone in the lobby. Match chat is between the fighters. You can hide messages, and the organiser can mute a player or clear the room chat.
+
+Both browsers must agree on the result. The organiser can retry an interrupted game or award a walkover. Close the tournament to resume quick play. Scores and messages expire with the room.
+
+**Keep invitations and QR images private.** Anyone with the full player link can join and download the room content. Internet mode uses a temporary Cloudflare Quick Tunnel for up to two hours. Direct play can reveal players’ IP addresses to each other. The host carries room chat and spectator video and can see game and match chat traffic on relay connections.
+
+I’d like to hear how this runs on different devices and networks. Please include the browsers, **Direct** or **Relay** label and whether the results agreed. Hide invitations, QR codes, network addresses and private messages in screenshots.
 
 ## Offline browser demos
 
