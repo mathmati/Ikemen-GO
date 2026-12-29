@@ -8,6 +8,8 @@ const path = require("node:path");
 const {chromium} = require("playwright-core");
 
 const kit = path.resolve(process.argv[2] || "Ikemen-Quick-Match");
+const timing = process.argv.includes("--timing");
+const relay = process.argv.includes("--relay");
 const browsers = [];
 const host = spawn(path.join(kit,"bin","invite.exe"),["-interactive"], {
 	cwd:path.join(kit,"game"), windowsHide:true, stdio:["pipe","pipe","inherit"]
@@ -24,14 +26,64 @@ async function readInvitation() {
 const errors = [];
 
 async function join(link,mobile=false) {
-	const browser = await chromium.launch({channel:"chrome",args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+	const browser = await chromium.launch({
+		channel:"chrome", args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"],
+		ignoreDefaultArgs:timing ? ["--disable-background-timer-throttling",
+			"--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding"] : []
+	});
 	browsers.push(browser);
-	const page = await browser.newPage(mobile ? {isMobile:true,hasTouch:true,viewport:{width:390,height:844}} : {});
+	const context = await browser.newContext(mobile ? {isMobile:true,hasTouch:true,viewport:{width:390,height:844}} : {});
+	const page = await context.newPage();
 	page.setDefaultTimeout(30000);
 	page.on("pageerror", e=>errors.push(e.name));
+	if (relay && mobile) {
+		await page.addInitScript(()=>{window.RTCPeerConnection=class {constructor(){throw Error("Test relay fallback")}}});
+	}
 	await page.goto(link,{waitUntil:"commit"});
 	await page.waitForSelector("#room-controls");
 	return page;
+}
+
+// Observe the input frame in GGPO PR #4 packets. The same bridge feeds
+// direct and relay games. Count frame numbers rather than packet arrivals.
+async function checkBackground(player) {
+	await player.evaluate(()=>{
+		const port=window.__ikemenPeer.rollback, send=port.send;
+		window.paints=0;
+		requestAnimationFrame(function paint(){ window.paints++; requestAnimationFrame(paint); });
+		window.lastInputFrame=-1;
+		port.send=function(bytes){
+			const data=new Uint8Array(bytes);
+			const offset=6+5*data[5];
+			if(data[4]===3 && data[offset+15]===8 && data[offset+16]){
+				const last=new DataView(data.buffer).getUint32(offset)+data[offset+16]/8-1;
+				window.lastInputFrame=Math.max(window.lastInputFrame,last);
+			}
+			return send.call(this,bytes);
+		};
+	});
+	await player.waitForFunction(()=>window.lastInputFrame>=100);
+	const session=await player.context().newCDPSession(player);
+	await session.send("Emulation.setFocusEmulationEnabled",{enabled:false});
+	const other=await player.context().newPage();
+	try {
+		await other.bringToFront();
+		const sample=()=>player.evaluate(()=>({hidden:document.hidden,frame:lastInputFrame,paints,t:performance.now()}));
+		await new Promise(resolve=>setTimeout(resolve,250));
+		const before=await sample();
+		await new Promise(resolve=>setTimeout(resolve,3500));
+		const after=await sample();
+		const frames=after.paints-before.paints;
+		console.log("Background animation callbacks",frames,"hidden",before.hidden,after.hidden);
+		assert(frames<10,"Chrome kept rendering the test window");
+		const fps=1000*(after.frame-before.frame)/(after.t-before.t);
+		console.log("Background player",fps.toFixed(1),"game frames per second");
+		assert(fps>25,"Match stalled in a hidden tab");
+	} finally {
+		await player.bringToFront();
+		await other.close();
+		await session.detach();
+	}
 }
 
 async function run() {
@@ -58,6 +110,10 @@ async function run() {
 	await owner.click("#start");
 	await owner.click("#ready");
 	await guest.tap("#ready");
+	if (timing) {
+		await guest.waitForSelector("#leave");
+		await checkBackground(guest);
+	}
 	await watcher.click("#streams button");
 	await watcher.waitForFunction(()=>document.querySelector("#picture").naturalWidth===480);
 	await watcher.click("#room-chat > summary");
@@ -65,6 +121,8 @@ async function run() {
 	await watcher.click("#send-room");
 	await watcher.waitForSelector("#room-lines li");
 	await owner.waitForSelector("#leave");
+	if (relay) assert.equal(await owner.getAttribute("body","data-transport"),"relay");
+
 	await owner.keyboard.down("ArrowRight");
 	await owner.waitForTimeout(1250);
 	await owner.keyboard.up("ArrowRight");

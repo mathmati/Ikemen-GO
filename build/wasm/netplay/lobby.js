@@ -74,6 +74,8 @@ window.__ikemenLobby = async function (setStatus) {
 		}
 		dc.binaryType = "arraybuffer";
 		let receive = null;
+		let lastWake = -Infinity, requestedAt = null;
+		const painted = () => { requestedAt = null; };
 		const pending = [];
 		const closed = new Promise(resolve => dc.addEventListener("close", resolve, {once: true}));
 		dc.onmessage = ({data}) => {
@@ -82,8 +84,24 @@ window.__ikemenLobby = async function (setStatus) {
 				return;
 			}
 			const bytes = new Uint8Array(data);
-			if (receive) receive(bytes);
-			else if (pending.length < 256) pending.push(bytes);
+			if (receive) {
+				receive(bytes);
+				// A covered window may still report itself visible while animation
+				// frames are suspended. Use one pending frame to detect that gap.
+				if (online && name === "rollback" && !stopped) {
+					const now = performance.now();
+					if (requestedAt === null) {
+						requestedAt = now;
+						requestAnimationFrame(painted);
+					}
+					// Reuse the two-tab wake event. Coalesce packet bursts without
+					// examining their contents or sending any extra network traffic.
+					if ((document.hidden || now - requestedAt > 100) && now - lastWake >= 8) {
+						lastWake = now;
+						window.dispatchEvent(new Event("ikemen-peer-frame"));
+					}
+				}
+			} else if (pending.length < 256) pending.push(bytes);
 			else dc.close();
 		};
 		dc.onclose = () => {
