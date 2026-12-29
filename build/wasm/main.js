@@ -99,13 +99,17 @@ window.__ikemenBootLog = [];
 		const go = new Go();
 		go.argv = ["ikemen"];
 		let result;
-		try {
-			result = await WebAssembly.instantiateStreaming(fetch("ikemen.wasm"), go.importObject);
-		} catch (e) {
-			// Fallback for servers without application/wasm MIME.
-			const resp = await fetch("ikemen.wasm");
-			if (!resp.ok) throw new Error("ikemen.wasm: HTTP " + resp.status);
-			result = await WebAssembly.instantiate(await resp.arrayBuffer(), go.importObject);
+		if (window.__ikemenLoadEngine) {
+			result = await window.__ikemenLoadEngine(go.importObject, setStatus, setProgress);
+		} else {
+			try {
+				result = await WebAssembly.instantiateStreaming(fetch("ikemen.wasm"), go.importObject);
+			} catch (e) {
+				// Fallback for servers without application/wasm MIME.
+				const resp = await fetch("ikemen.wasm");
+				if (!resp.ok) throw new Error("ikemen.wasm: HTTP " + resp.status);
+				result = await WebAssembly.instantiate(await resp.arrayBuffer(), go.importObject);
+			}
 		}
 
 		if (window.__ikemenLobby) go.argv.push(...await window.__ikemenLobby(setStatus));

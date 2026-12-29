@@ -431,8 +431,7 @@ netplay="$PWD/build/wasm/netplay"
 out="$PWD/bin/Ikemen_GO-WebRTC"
 go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" \
   "$netplay/invite.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
-cp "$netplay"/{enter.html,enter.js,bridge.js,challenge.js} "$out/"
-gzip -c "$out/ikemen.wasm" > "$out/ikemen.wasm.gz"
+python3 "$netplay/prepare.py" "$out"
 cd "$out"
 ./invite -preview
 ```
