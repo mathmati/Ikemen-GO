@@ -4,15 +4,15 @@
 	// delay canvas.toBlob callbacks for a second in a covered window.
 	if(typeof window==="undefined"){
 		const canvas=new OffscreenCanvas(480,360);
-		const ctx=canvas.getContext("2d",{alpha:false});
-		self.onmessage=async({data})=>{
+		const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
+		self.onmessage=async({data:{image,quality}})=>{
 			try {
-				ctx.drawImage(data,0,0,480,360);
-				self.postMessage(await canvas.convertToBlob({type:"image/jpeg",quality:.67}));
+				ctx.drawImage(image,0,0,480,360);
+				self.postMessage(await canvas.convertToBlob({type:"image/jpeg",quality}));
 			} catch {
 				self.postMessage(null);
 			} finally {
-				data.close();
+				image.close();
 			}
 		};
 		return;
@@ -25,7 +25,7 @@
 		source?.close();
 		source=null;
 	}
-	// A silent, low frame rate view of the game. Never capture the screen,
+	// A silent view of the game. Never capture the screen,
 	// overlay controls or match chat. Do no encoding while the room is empty.
 	function publish(id) {
 		const game=$("ikemen-canvas");
@@ -36,11 +36,24 @@
 		const canvas=document.createElement("canvas");
 		canvas.width=480;
 		canvas.height=360;
-		const ctx=canvas.getContext("2d",{alpha:false});
-		let timer, encoder, encoding=false, lastFrame=-Infinity;
+		const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
+		// Share one encode across all spectators. Online games leave more
+		// headroom for player traffic, especially on metered connections.
+		const remote=location.protocol==="https:";
+		const saver=navigator.connection?.saveData;
+		const fps=saver ? 10 : remote ? 18 : 30;
+		const quality=saver ? .45 : remote ? .54 : .62;
+		const interval=1000/fps;
+		const bytesPerMs=saver ? 125 : remote ? 225 : 375;
+		let timer, encoder, encoding=false, next=0, previous=0, started=0;
+		let fast=typeof VideoFrame==="function";
 		function send(blob){
 			encoding=false;
-			if(blob && blob.size<=131072 && timer && ws.readyState===1) ws.send(blob);
+			if(!blob || blob.size>131072 || !timer || ws.readyState!==1 || ws.bufferedAmount>96000) return;
+			ws.send(blob);
+			// Space large JPEGs further apart. Never queue a second encode.
+			next=Math.max(next,started+blob.size/bytesPerMs);
+			if(performance.now()>=next) frame();
 		}
 		function stopEncoder(){
 			encoder?.terminate();
@@ -57,26 +70,43 @@
 		}
 		function frame(){
 			if(encoding || video.readyState<2 || ws.bufferedAmount>96000 || ws.readyState!==1) return;
-			// Keep captures near ten per second even when both wakeups fire.
+			// Coalesce the timer and the background wakeups into one capture.
 			const now=performance.now();
-			if(now-lastFrame<95) return;
-			lastFrame=now;
+			if(now<next) return;
+			const count=video.getVideoPlaybackQuality?.().totalVideoFrames;
+			if(count && count===previous && now-started<250) return;
+			previous=count;
+			started=now;
+			next=Math.max(next+interval,now+interval*.75);
 			encoding=true;
 			if(encoder){
 				const worker=encoder;
+				if(fast){
+					let image;
+					try {
+						image=new VideoFrame(video);
+						worker.postMessage({image,quality},[image]);
+						return;
+					} catch {
+						image?.close();
+						fast=false;
+					}
+				}
 				createImageBitmap(video).then(image=>{
-					if(worker===encoder) worker.postMessage(image,[image]);
+					if(worker===encoder) worker.postMessage({image,quality},[image]);
 					else image.close();
 				}).catch(()=>{if(worker===encoder) stopEncoder()});
 			} else {
 				ctx.drawImage(video,0,0,480,360);
-				canvas.toBlob(send,"image/jpeg",.67);
+				const run=timer;
+				canvas.toBlob(blob=>{ if(timer===run) send(blob); },"image/jpeg",quality);
 			}
 		}
 		function stop(){
 			window.removeEventListener("ikemen-peer-frame",frame);
 			clearInterval(timer);
 			stopEncoder();
+			next=previous=0;
 			timer=null;
 			video.srcObject?.getTracks().forEach(t=>t.stop());
 			video.srcObject=null;
@@ -85,10 +115,10 @@
 			if(!Number(data)) return stop();
 			if(timer) return;
 			try {
-				video.srcObject=game.captureStream(12);
+				video.srcObject=game.captureStream(fps*2);
 				video.play().catch(()=>{if(timer) ws.close()});
 				startEncoder();
-				timer=setInterval(frame,100);
+				timer=setInterval(frame,Math.ceil(interval/3));
 				window.addEventListener("ikemen-peer-frame",frame);
 			} catch {ws.close()}
 		};

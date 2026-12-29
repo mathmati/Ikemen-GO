@@ -78,3 +78,24 @@ func TestLiveBackpressure(t *testing.T) {
 		}
 	}
 }
+
+func TestPicturePacing(t *testing.T) {
+	var next time.Time
+	start := time.Unix(1, 0)
+	for i := range 90 {
+		tick := start.Add(time.Duration(i) * time.Second / 30)
+		if i%2 == 1 {
+			tick = tick.Add(-8 * time.Millisecond)
+		}
+		if !acceptPicture(&next, tick) {
+			t.Fatalf("dropped picture %d with normal jitter", i)
+		}
+		if acceptPicture(&next, tick) {
+			t.Fatal("accepted two pictures together")
+		}
+	}
+	resume := start.Add(time.Minute)
+	if !acceptPicture(&next, resume) || acceptPicture(&next, resume.Add(time.Millisecond)) {
+		t.Fatal("a pause accumulated burst credit")
+	}
+}

@@ -92,6 +92,19 @@ func (f *feed) push(frame []byte) bool {
 	return true
 }
 
+// Allow half a frame of jitter without saving credit for a burst.
+func acceptPicture(next *time.Time, now time.Time) bool {
+	const interval = time.Second / 30
+	if now.Before(*next) {
+		return false
+	}
+	if now.Sub(*next) > interval/2 {
+		*next = now.Add(-interval / 2)
+	}
+	*next = next.Add(interval)
+	return true
+}
+
 func (f *feed) publish(c *websocket.Conn) {
 	f.mu.Lock()
 	if f.publisher != nil {
@@ -121,20 +134,15 @@ func (f *feed) publish(c *websocket.Conn) {
 			}
 		}
 	}()
-	var last time.Time
+	var next time.Time
 	for {
 		var data []byte
 		if websocket.Message.Receive(c, &data) != nil {
 			return
 		}
-		now := time.Now()
-		if now.Sub(last) < 60*time.Millisecond {
-			continue
-		}
-		if !f.push(data) {
+		if acceptPicture(&next, time.Now()) && !f.push(data) {
 			return
 		}
-		last = now
 	}
 }
 
