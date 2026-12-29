@@ -42,7 +42,7 @@ print("./" + os.path.relpath(sys.argv[1]).replace(os.sep, "/"))' "$ggpo")"
 	go mod edit -modfile=bin/webnet/netplay.mod "-replace=github.com/ikemen-engine/ggpo=$localpath"
 	flags=(-tags webnet -mod=mod -modfile=bin/webnet/netplay.mod)
 	CGO_ENABLED=0 go -C "$ggpo" build -mod=readonly -trimpath \
-		-o "$out/lobby$(go env GOEXE)" "$web/netplay/server.go" "$web/netplay/queue.go"
+		-o "$out/lobby$(go env GOEXE)" "$web/netplay/server.go"
 fi
 mkdir -p "$out"
 echo "==> Building Ikemen GO for the browser"
@@ -56,7 +56,7 @@ for file in index.html main.js fs-shim.js loader.js touch.js serve.py; do
 done
 if [[ -n "${GGPO_WEBRTC_DIR:-}" ]]; then
 	cat "$web/netplay/lobby.js" "$web/main.js" > "$out/main.js"
-	cp "$web"/netplay/{tabs,find}.{html,css,js} "$out/"
+	cp "$web"/netplay/tabs.{html,css,js} "$out/"
 fi
 
 cp LICENCE.txt "$out/LICENCE.txt"

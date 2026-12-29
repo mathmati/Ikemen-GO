@@ -350,13 +350,8 @@ Quick VS script and rollback enabled. Use **Host match** in one browser and
 enter the room code in the other. Both sides use player-one controls.
 **Return to lobby** reloads the page for a fresh room.
 
-For automatic pairing, open <http://127.0.0.1:8080/find.html> with the lobby
-running. Choose **Find opponent** in two windows on this PC. Both must have
-the same build and game files. After 12 seconds without a match the game
-starts against a level 1 CPU. **Play CPU** skips the search.
-During a human match, **Chat** sends short messages directly to the other
-player. Use **Mute** to hide incoming messages. Chat ends with the match.
-This experiment has no internet matchmaking or relay service.
+For automatic pairing, CPU practice and chat, use the separate
+[temporary invite host](#temporary-invite-experiment) below.
 
 To try Quick VS in two tabs without the lobby process, run
 `python3 serve.py 8081` from `bin/Ikemen_GO-WebRTC` and open
@@ -430,27 +425,53 @@ Build the extra host from the GGPO module so it uses the same dependencies.
 netplay="$PWD/build/wasm/netplay"
 out="$PWD/bin/Ikemen_GO-WebRTC"
 go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" \
-  "$netplay/invite.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
+  "$netplay/invite.go" "$netplay/host.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
 python3 "$netplay/prepare.py" "$out"
 cd "$out"
-./invite -preview
+./invite -interactive
 ```
 
 Include the appropriate game and dependency credits in NOTICES.txt before
-sharing any build. Preview mode binds to a random loopback port. The second
-line is a private invitation. Share it only with the intended opponent.
+sharing any build. Choose **1** for two browsers on this PC or **2** to
+start a temporary [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+Install cloudflared separately for the internet option. The host checks
+the landing page before printing the full invitation. Share this link
+privately and open it in two browser profiles or on two devices.
+Anyone with the full link can join. The host accepts up to 32 browser
+sessions. Each host has its own queue. Keep the window open and press
+Enter to stop. The game runs on a random loopback port in both modes.
+Use a fresh build directory for this host. The packaging script adds the
+engine size and checksum to the loader. Run it again after rebuilding.
+
+For a portable Windows host, put `build/wasm/netplay/Host.cmd` at the
+top of an empty directory. Put `invite.exe` in `bin/` and only the
+following prepared files in `game/`. Keep saves and launcher state out
+of the package.
+
+```text
+bridge.js  challenge.js  content.zip  enter.html  enter.js
+find.css  find.html  find.js  fs-shim.js  ikemen.wasm  ikemen.wasm.gz
+LICENCE.txt  loader.js  main.js  NOTICES.txt  tabs.css  touch.js
+version.txt  wasm_exec.js
+```
+
+Run `Host.cmd` in the extracted folder. Each person can start a separate
+session. Players who want to face each other must join the same invitation.
+
 Both players choose **Fight**. The first waiting player becomes the host.
 Choose **Wait** to stay in the queue or **Practise vs CPU** for a warm-up.
 Practice starts automatically after 45 seconds unless you select **Wait**.
 During practice, **Fight now** accepts a new challenger and starts a fresh
 match at full health. **Keep practising** closes the open challenge.
 Session standings count only human matches with matching reports.
-Wins earn three points, draws earn one. Scores expire with the session. Chat and game traffic use a direct WebRTC connection if
+Wins earn three points and draws earn one. Scores expire with the session.
+Chat and game traffic use a direct WebRTC connection if
 both players can connect, or a paired WebSocket through the host otherwise.
 Direct play can reveal IP addresses to the other player. The relay can see
 traffic and may add latency. This experiment is intended for trusted players.
 
-The host exits after two hours. For a temporary internet test, omit
-`-preview` and pass the exact assigned HTTPS Quick Tunnel origin on standard
-input after connecting the tunnel to the printed loopback address. Keep the
-first window open. Never expose the development server or its game picker.
+The host exits after two hours. For a scripted local test, use `-preview`.
+For a manual internet test, omit both flags and pass the exact assigned
+HTTPS Quick Tunnel origin on standard input after connecting the tunnel to
+the printed loopback address. Keep the first window open. Never expose
+the development server or its game picker.

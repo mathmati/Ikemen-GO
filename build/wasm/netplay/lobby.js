@@ -140,7 +140,7 @@ window.__ikemenLobby = async function (setStatus) {
 			id = room + "-" + content;
 			player = JSON.parse(await request("/lobby/join?id=" + encodeURIComponent(id), undefined, paired));
 		}
-		const iceServers = online ? [{urls:"stun:stun.cloudflare.com:3478"}] : [];
+		const iceServers = online && location.protocol === "https:" ? [{urls:"stun:stun.cloudflare.com:3478"}] : [];
 		pc = new RTCPeerConnection({iceServers});
 		if (host) {
 			pc.ondatachannel = ({channel}) => {

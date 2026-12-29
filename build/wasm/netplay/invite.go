@@ -66,7 +66,9 @@ func (s *playtest) cookieName() string {
 	if strings.HasPrefix(s.origin, "https://") {
 		return "__Host-ikemen"
 	}
-	return "ikemen-local-test"
+	// Browser cookies share a hostname across loopback ports.
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(s.origin, "http://"))
+	return "ikemen-local-" + port
 }
 
 func (s *playtest) enter(w http.ResponseWriter, r *http.Request) {
@@ -283,6 +285,10 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				h.Set("Content-Type", "application/wasm")
 				h.Set("Vary", "Accept-Encoding")
 				if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") && r.Header.Get("Range") == "" {
+					// Let clients detect an incomplete compressed transfer.
+					if f, err := os.Stat("ikemen.wasm.gz"); err == nil {
+						h.Set("Content-Length", fmt.Sprint(f.Size()))
+					}
 					h.Set("Content-Encoding", "gzip")
 					http.ServeFile(w, r, "ikemen.wasm.gz")
 					return
@@ -301,7 +307,12 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.room(w, r, v)
 }
 
+func gameServer(test *playtest) *http.Server {
+	return &http.Server{Handler: test, ReadHeaderTimeout: 6 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 95 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
+}
+
 func main() {
+	interactive := flag.Bool("interactive", false, "choose local or internet play")
 	port := flag.Int("port", 0, "loopback port")
 	preview := flag.Bool("preview", false, "local browser test")
 	flag.Parse()
@@ -314,6 +325,13 @@ func main() {
 		log.Fatal(err)
 	}
 	origin := "http://" + ln.Addr().String()
+	defer ln.Close()
+	if *interactive {
+		if err := interactiveHost(ln, origin, strings.TrimSpace(string(data))); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	fmt.Println(origin)
 	if !*preview {
 		// Wait for the launcher to confirm the exact public origin before serving.
@@ -326,7 +344,7 @@ func main() {
 	}
 	test := newTest(origin, strings.TrimSpace(string(data)))
 	fmt.Println(test.origin + "/#" + url.PathEscape(test.secret))
-	srv := http.Server{Handler: test, ReadHeaderTimeout: 6 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 95 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
+	srv := gameServer(test)
 	time.AfterFunc(lifetime, func() { srv.Close() })
 	if err := srv.Serve(ln); err != http.ErrServerClosed {
 		log.Print("Playtest stopped")

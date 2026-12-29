@@ -24,7 +24,6 @@ func main() {
 	address := ln.Addr().String()
 	origin := "http://" + address
 	lobby := signaling.NewServer().Handler()
-	queue := newMatchQueue(12 * time.Second)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		site := r.Header.Get("Sec-Fetch-Site")
 		if r.Host != address || (site != "" && site != "none" && site != "same-origin") ||
@@ -37,9 +36,7 @@ func main() {
 		switch r.URL.Path {
 		case "/":
 			http.ServeFile(w, r, "index.html")
-		case "/find":
-			queue.ServeHTTP(w, r)
-		case "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/wasm_exec.js", "/fs-shim.js", "/loader.js", "/touch.js", "/version.txt", "/content.zip", "/LICENCE.txt":
+		case "/main.js", "/wasm_exec.js", "/fs-shim.js", "/loader.js", "/touch.js", "/version.txt", "/content.zip", "/LICENCE.txt":
 			http.ServeFile(w, r, "."+r.URL.Path)
 		case "/ikemen.wasm":
 			w.Header().Set("Content-Type", "application/wasm")
