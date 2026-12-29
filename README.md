@@ -10,6 +10,8 @@ This is my browser development branch. [PR #4310](https://github.com/ikemen-engi
 
 Only the host needs the Windows kit. Everyone else joins in a browser. I played the earlier two-player build between my Android phone and PC. This test adds shared rosters, tournaments, live viewing and room chat.
 
+**Testing the latest changes?** The Windows download is test 2. [Build the host from this branch](BUILDING.md#temporary-invite-experiment) to try the new match loading screen, faster relay fallback and fixes for slow fights and spectator video when switching tabs.
+
 1. Extract the whole ZIP and run **Host.cmd**. The test build is unsigned. Choose **1** for separate browser profiles on this PC. For a phone or another computer, install [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) on the host and choose **2**.
 2. Open the **organiser link** yourself. Keep it private. Use **Copy invite** or **QR** inside the room to share the player link with trusted friends. You can save the QR as a PNG. The code shown on this page opens the download page.
 3. Pick a name and fighter. Choose **Fight** on both devices. The first player can **Wait** or **Practise vs CPU**, then accept a challenger for a fresh round. Use touch controls or the arrow keys and Z X C / A S D. Keep the game visible.

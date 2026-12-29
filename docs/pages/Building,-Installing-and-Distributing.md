@@ -32,6 +32,10 @@ The local WebRTC lobby checks the mounted game files before connecting. If the r
 
 For the two-tab demo, open `tabs.html` from a static server on localhost or HTTPS. Select **Open player 2**, keep both tabs in the same browser profile and select **Start match**. Keep one tab visible. Player one uses the arrows and Z/X/C or A/S/D. Player two uses I/J/K/L and F/G/H or R/T/Y. The demo uses the bundled fighters and leaves other game saves alone. Choose **Rematch** to play again with the same tabs.
 
+In the separate Fight Rooms build, both players select **Fight**. The loading screen shows the fighters, stage, connection status and elapsed time. If the connection stalls, choose **Return to lobby** and try again. A relay can carry the match if a direct connection fails. Keep both games visible, as a browser or phone can suspend a background tab.
+
+To share a match, both players must enable **Allow spectators** before pairing. Other room members can select **Watch** once the fight starts. They see a silent video of the game. The room host carries that video and room chat.
+
 ## <a name="installing_chars">Installing characters and stages</a>
 
 Extract downloaded characters into the `chars` directory and stages into the `stages` directory. Character and stages also have to be added into the `select.def` file (by default located in `data/select.def`, but the path can be changed by custom motifs, read below for more information).

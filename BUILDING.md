@@ -515,6 +515,12 @@ This starts a temporary loopback host with the stock roster and three
 separate browser profiles. It checks the player invitation, tournament
 pairing, live picture, chat, confirmed results and return to the lobby.
 
+Use the host and browser files from the same revision. Add `--timing` to
+switch away from the player sharing the game and check that the match and
+spectator video keep advancing. Add `--relay` to simulate a browser without
+WebRTC and verify that the other player switches to the relay. The two
+options can be combined. These checks use Chrome on loopback.
+
 For a manual test, start with **Organise a tournament**, open registration
 and enter from two profiles. Enable **Allow spectators** in both. Start
 the tournament and ready both players. Use **Watch** in a third profile.
