@@ -232,6 +232,7 @@ func (s *playtest) tournamentAction(v *viewer, a action, now time.Time) error {
 				return nil
 			}
 			p := newPair(strings.SplitN(t.game, "/", 2)[1], now)
+			p.duel.noRematch = true
 			t.live = rand.Text()
 			t.Phase = "playing"
 			p.members = [2]*viewer{a, b}

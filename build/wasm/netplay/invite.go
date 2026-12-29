@@ -161,6 +161,7 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
+	v.reserved = ""
 	v.cancelSearch = cancel
 	v.searching = true
 	v.last = now

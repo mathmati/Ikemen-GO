@@ -14,7 +14,7 @@ window.__ikemenTabs = (() => {
 	let side = "P1";
 	let channel;
 	function controls(...ids) {
-		for (const id of ["find", "cpu", "cancel", "home", "wait"]) $(id).hidden = !ids.includes(id);
+		for (const id of ["find", "cpu", "cancel", "home", "wait", "rematch"]) $(id).hidden = !ids.includes(id);
 	}
 	function lobby() {
 		window.roomUI.finishLoading();

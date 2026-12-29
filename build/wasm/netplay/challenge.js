@@ -7,7 +7,7 @@ window.__arcade = (() => {
 	const nap = ms => new Promise(resolve => setTimeout(resolve, ms));
 	const pending = "ikemen-pending-challenge";
 	let current, match, reservation, transfer, cpu = false;
-	let waitOnly = false, countdown;
+	let waitOnly = false, countdown, gameKey, replay;
 	const banner = $("challenger");
 
 	async function duel(ticket, action, result) {
@@ -69,6 +69,7 @@ window.__arcade = (() => {
 		$("standby").hidden = true;
 	}
 	window.addEventListener("pagehide",()=>{
+		if(replay) navigator.sendBeacon("/duel?room="+encodeURIComponent(replay.room)+"&action=withdraw");
 		const ticket=match || (!transfer && reservation);
 		if (ticket && navigator.sendBeacon("/duel?room="+encodeURIComponent(ticket.room)+"&action=left")) {
 			reservation=null;
@@ -127,6 +128,7 @@ window.__arcade = (() => {
 	}
 
 	async function choose(key, controls, lobby) {
+		gameKey=key;
 		await window.roomUI.open(decodeURIComponent(key));
 		board();
 		let saved;
@@ -135,6 +137,8 @@ window.__arcade = (() => {
 			sessionStorage.removeItem(pending);
 		} catch {}
 		if (saved && saved.key===key) {
+			window.roomUI.lock(true);
+			controls();
 			try { return await join(saved.ticket); }
 			catch { stop(); lobby(); notify("That player left. Search again."); }
 		} else lobby();
@@ -248,6 +252,58 @@ window.__arcade = (() => {
 		}
 		return false;
 	}
+	// Keep the same opponents without putting either back in the room
+	// queue. Only the host can issue a fresh ticket after both players opt in.
+	function offer(ticket) {
+		replay=ticket;
+		const button=$("rematch");
+		button.hidden=false;
+		const end=performance.now()+20000;
+		let message="Choose Rematch to play the same opponent.";
+		const clock=setInterval(update,250);
+		function update() {
+			const seconds=Math.ceil((end-performance.now())/1000);
+			if(seconds<=0) return cancel("Rematch expired.");
+			$("intro").textContent=message+" "+seconds+"s";
+		}
+		update();
+		function cancel(text) {
+			if(replay!==ticket) return;
+			replay=null;
+			clearInterval(clock);
+			button.hidden=true;
+			$("intro").textContent=text+" Return to the lobby to play again.";
+			duel(ticket,"withdraw").catch(()=>{});
+		}
+		button.onclick=async()=>{
+			button.textContent="Cancel rematch";
+			button.onclick=()=>cancel("Rematch cancelled.");
+			message="Waiting for your opponent to choose Rematch…";
+			update();
+			while(replay===ticket) {
+				try {
+					const reply=await duel(ticket,"rematch");
+					if(replay!==ticket) return;
+					if(!reply.Rematch) return cancel("Rematch unavailable.");
+					message="Waiting for your opponent to choose Rematch…";
+					if(reply.Next) {
+						try {
+							sessionStorage.setItem(pending,JSON.stringify({ticket:{room:reply.Next},key:gameKey}));
+						} catch {return cancel("Unable to save the rematch.")}
+						clearInterval(clock);
+						replay=null;
+						button.hidden=true;
+						$("intro").textContent="Starting rematch…";
+						location.replace("/find.html");
+						return;
+					}
+				} catch {
+					message="Checking the rematch connection…";
+				}
+				await nap(800);
+			}
+		};
+	}
 	async function score(log,winner) {
 		if (!match || cpu) return;
 		const text = log.replace(/table: 0x[0-9a-f]+/gi,"table");
@@ -261,10 +317,12 @@ window.__arcade = (() => {
 			try {
 				// The host accepts only the first report per seat. Resending the
 				// same report is safe if either the request or its reply was lost.
-				const {State}=posted ? await duel(match,"check") : await duel(match,"result",result);
+				const {State,Rematch}=posted ? await duel(match,"check") : await duel(match,"result",result);
 				posted=true;
 				if (State==="counted") {
+					const ticket=match;
 					match=null;
+					if(Rematch) offer(ticket);
 					await board();
 					$("score-note").textContent="Result confirmed by both players.";
 					$("scoreboard").open=true;

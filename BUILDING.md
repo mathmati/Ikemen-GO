@@ -546,6 +546,11 @@ both clients confirm a single result. The host waits up to 30 seconds for
 the second report. A missing or mismatched report leaves the fixture on
 hold for the organiser.
 
+For quick play, finish a player match. Once the result is confirmed,
+choose **Rematch** on both devices within 20 seconds. This starts a fresh
+match with the same players, fighters and rules. **Cancel rematch** or
+**Back to lobby** ends the offer. Tournaments use their schedule instead.
+
 For a manual test, start with **Organise a tournament**, open registration
 and enter from two profiles. Enable **Allow spectators** in both. Start
 the tournament and ready both players. Use **Watch** in a third profile.

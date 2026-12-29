@@ -3,6 +3,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -17,6 +18,9 @@ type duel struct {
 	accepted, ready                       [2]bool
 	cancelled, started, counted, mismatch bool
 	reports                               [2]*report
+	again                                 [2]bool
+	noRematch                             bool
+	next                                  string
 }
 
 type report struct {
@@ -116,6 +120,50 @@ func (p *pair) submit(side int, r report) {
 	}
 }
 
+// Reserve a new lobby only after both seats agree. Retrying the request
+// after a lost reply returns the same ticket, never a second pairing.
+// The caller holds s.mu.
+func (s *playtest) rematch(p *pair, id string, side int, action string, now time.Time) (bool, string) {
+	d := &p.duel
+	if !d.counted || d.noRematch || p.finished || s.assets == nil || s.cup != nil || !now.Before(p.expires) {
+		return false, ""
+	}
+	if action == "withdraw" {
+		d.noRematch = true
+		if next := s.rooms[d.next]; next != nil && !next.duel.started {
+			next.duel.cancelled = true
+		}
+		return false, ""
+	}
+	if d.next != "" {
+		if action == "rematch" {
+			if next := s.rooms[d.next]; next.holdsSeats(now) && !next.duel.started && next.members[side].reserved == d.next {
+				return true, d.next
+			}
+		}
+		return false, ""
+	}
+	a, b := p.members[0], p.members[1]
+	if a == nil || b == nil || a == b || a.reserved != id || b.reserved != id ||
+		a.removed || b.removed || a.searching || b.searching || a.game != b.game ||
+		a.game != s.build+"/"+p.game || p.picks != (lineup{a.fighter, b.fighter, s.rules}) {
+		return false, ""
+	}
+	if action == "rematch" {
+		d.again[side] = true
+		if d.again[1-side] {
+			next := newPair(p.game, now)
+			next.members = p.members
+			d.next = rand.Text()
+			s.rooms[d.next] = next
+			a.reserved, b.reserved = d.next, d.next
+			// Give both browsers time to collect the ticket.
+			p.expires = now.Add(30 * time.Second)
+		}
+	}
+	return true, d.next
+}
+
 func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) {
 	action := r.URL.Query().Get("action")
 	var result report
@@ -130,7 +178,8 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 	}
 	now := time.Now()
 	s.mu.Lock()
-	p := s.rooms[r.URL.Query().Get("room")]
+	id := r.URL.Query().Get("room")
+	p := s.rooms[id]
 	if p == nil || !now.Before(p.expires) || (p.members[0] != v && p.members[1] != v) {
 		s.mu.Unlock()
 		http.Error(w, "The challenge expired", http.StatusGone)
@@ -142,12 +191,17 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 	}
 	switch action {
 	case "result":
+		counted := p.duel.counted
 		p.submit(side, result)
+		if !counted && p.duel.counted && !p.duel.noRematch {
+			// Give both players time to decide even after a late second report.
+			p.expires = now.Add(30 * time.Second)
+		}
 	case "left":
 		if !p.duel.counted {
 			p.finished = true
 		}
-	case "check":
+	case "check", "rematch", "withdraw":
 	case "ready", "decline", "accept":
 		if p.finished {
 			break
@@ -187,14 +241,17 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		feed = p.feed.id
 	}
 	picks := p.picks
+	again, next := s.rematch(p, id, side, action, now)
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(struct {
-		State  string
-		Host   bool
-		Feed   string
-		Lineup lineup
-	}{state, side == 0, feed, picks})
+		State   string
+		Host    bool
+		Feed    string
+		Lineup  lineup
+		Rematch bool
+		Next    string
+	}{state, side == 0, feed, picks, again, next})
 }
 
 func (s *playtest) standings(w http.ResponseWriter, v *viewer) {
