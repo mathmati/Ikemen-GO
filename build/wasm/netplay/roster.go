@@ -23,6 +23,7 @@ type asset struct {
 }
 
 type catalog struct {
+	StageFiles       map[string][]string
 	Fighters, Stages []asset
 }
 
@@ -186,7 +187,7 @@ func addPack(w *zip.Writer, src string, seen map[string]bool, budget *uint64) er
 }
 
 func inspectPack(z *zip.Reader, custom map[string]bool) (catalog, error) {
-	var cat catalog
+	cat := catalog{StageFiles: make(map[string][]string)}
 	files := map[string]bool{}
 	for _, entry := range z.File {
 		files[entry.Name] = true
@@ -228,6 +229,19 @@ func inspectPack(z *zip.Reader, custom map[string]bool) (catalog, error) {
 		if char {
 			cat.Fighters = append(cat.Fighters, asset{id, label})
 		} else {
+			cat.StageFiles[f.Name] = []string{f.Name}
+			for _, key := range []string{"spr", "model"} {
+				s := strings.ReplaceAll(info[key], "\\", "/")
+				if s == "" {
+					continue
+				}
+				for _, name := range []string{s, path.Join(path.Dir(f.Name), s)} {
+					if files[name] {
+						cat.StageFiles[f.Name] = append(cat.StageFiles[f.Name], name)
+						break
+					}
+				}
+			}
 			cat.Stages = append(cat.Stages, asset{f.Name, label})
 		}
 	}

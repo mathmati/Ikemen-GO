@@ -68,6 +68,16 @@ window.roomUI = (() => {
 		for(const id of ["nickname","fighter","share","set-rules"]) $(id).disabled=value;
 	}
 
+	async function prepare(picks) {
+		const stage=catalog.StageFiles[picks.Stage];
+		const ids=[picks.P1,picks.P2];
+		if (!stage || !ids.every(id=>catalog.Fighters.some(f=>f.ID===id))) throw Error("Unknown match content");
+		$("status").textContent="Loading fighters and stage…";
+		await prefetchLazy("/ikemen", [...ids.map(id=>"chars/"+id+"/"), ...stage], (done,total)=>{
+			if(total) $("status").textContent="Loading fighters and stage… "+Math.floor(100*done/total)+"%";
+		});
+	}
+
 	function practice() {
 		return {...state.Rules,P1:$("fighter").value,P2:$("sparring").value};
 	}
@@ -116,5 +126,5 @@ window.roomUI = (() => {
 		document.querySelector(".players").hidden=false;
 		window.dispatchEvent(new CustomEvent("room-match",{detail:choice}));
 	}
-	return {open,match,save,send,name,lock,practice,note,get state(){return state},get busy(){return busy},get playing(){return playing}};
+	return {open,match,save,send,prepare,name,lock,practice,note,get state(){return state},get busy(){return busy},get playing(){return playing}};
 })();

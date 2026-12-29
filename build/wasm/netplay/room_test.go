@@ -67,3 +67,30 @@ func TestUniqueGuest(t *testing.T) {
 		t.Fatal("duplicate default name")
 	}
 }
+
+func TestLoadBeforeReady(t *testing.T) {
+	s, p := testRoom(2)
+	r := newPair("game", time.Now())
+	r.members = [2]*viewer{p[0], p[1]}
+	s.rooms["abc"] = r
+	for _, v := range p {
+		v.reserved = "abc"
+	}
+	for _, v := range p {
+		s.duelState(httptest.NewRecorder(), httptest.NewRequest("POST", "/duel?room=abc&action=accept", nil), v)
+	}
+	if r.picks.Stage != "arena" || r.picks.P1 != "a" || r.duel.started {
+		t.Fatal("missing locked lineup")
+	}
+	if s.change(p[0], action{Action: "profile", Name: "New", Fighter: "b", Game: p[0].game}, time.Now()) == nil {
+		t.Fatal("fighter changed during load")
+	}
+	s.duelState(httptest.NewRecorder(), httptest.NewRequest("POST", "/duel?room=abc&action=ready", nil), p[1])
+	if r.duel.started {
+		t.Fatal("other side still loading")
+	}
+	s.duelState(httptest.NewRecorder(), httptest.NewRequest("POST", "/duel?room=abc&action=ready", nil), p[0])
+	if !r.duel.started {
+		t.Fatal("both ready")
+	}
+}

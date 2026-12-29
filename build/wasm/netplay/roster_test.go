@@ -65,6 +65,9 @@ func TestRoster(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer r.close()
+			if tc.name == "stage" && len(r.StageFiles["stages/y.def"]) != 2 {
+				t.Fatal("stage prefetch missing")
+			}
 			if len(r.Stages)+len(r.Fighters) != 3 {
 				t.Fatal(r.catalog)
 			}

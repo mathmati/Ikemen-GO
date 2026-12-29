@@ -143,13 +143,13 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		}
 		started := p.duel.started
 		p.duel.respond(now, side, action)
+		if s.assets != nil && p.picks.P1 == "" && p.duel.accepted[0] && p.duel.accepted[1] {
+			p.picks = lineup{p.members[0].fighter, p.members[1].fighter, s.rules}
+		}
 		if !started && p.duel.started {
 			p.expires = now.Add(15 * time.Minute)
-			if s.assets != nil {
-				if p.members[0].share && p.members[1].share {
-					p.feed = newFeed()
-				}
-				p.picks = lineup{p.members[0].fighter, p.members[1].fighter, s.rules}
+			if s.assets != nil && p.members[0].share && p.members[1].share {
+				p.feed = newFeed()
 			}
 		}
 	default:

@@ -96,15 +96,27 @@ window.__arcade = (() => {
 
 	async function join(ticket) {
 		$("status").textContent = "Player found. Waiting for both fighters…";
-		for (let i=0;i<100;i++) {
-			const state = await duel(ticket,"ready");
+		let prepared=false;
+		for (let i=0;i<110;i++) {
+			const state = await duel(ticket,prepared?"ready":"accept");
 			if (state.State === "play") {
 				match = {room:ticket.room, host:state.Host, feed:state.Feed, lineup:state.Lineup};
 				reservation = null;
 				return match;
 			}
 			if (state.State === "cancelled") break;
-			if (state.State === "loading") $("status").textContent = "Challenge accepted. Loading the match…";
+			if (state.State === "loading" && !prepared) {
+				try {
+					await window.roomUI.prepare(state.Lineup);
+					prepared=true;
+					$("status").textContent="Ready. Waiting for the other player…";
+					continue;
+				} catch {
+					await duel(ticket,"decline").catch(()=>{});
+					window.roomUI.note("Unable to load the selected game files. Check the pack and try again.");
+					throw Error("Content unavailable");
+				}
+			}
 			await nap(800);
 		}
 		throw Error("Challenge ended. You can fight again.");

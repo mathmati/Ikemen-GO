@@ -504,7 +504,8 @@ that link private. Share the **player** link. Both **Copy invite** and **QR** us
 Local invitations only work on the host PC. Players can join the same room from separate
 browser profiles or devices. Each player enters a name, picks their fighter
 and chooses **Fight**. The practice opponent only affects CPU play. Both
-players receive the same locked matchup before the game starts.
+players receive the same locked matchup. The game fetches the selected
+fighters and stage before each browser signals that it is ready.
 
 ### Test a fight room
 
