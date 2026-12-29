@@ -425,7 +425,7 @@ Build the extra host from the GGPO module so it uses the same dependencies.
 netplay="$PWD/build/wasm/netplay"
 out="$PWD/bin/Ikemen_GO-WebRTC"
 go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" \
-  "$netplay/invite.go" "$netplay/roster.go" "$netplay/room.go" "$netplay/host.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
+  "$netplay/invite.go" "$netplay/roster.go" "$netplay/room.go" "$netplay/tournament.go" "$netplay/host.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
 npm ci --prefix "$netplay" --ignore-scripts
 python3 "$netplay/prepare.py" "$out"
 cd "$out"

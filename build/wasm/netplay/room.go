@@ -31,13 +31,17 @@ type member struct {
 }
 
 type roomView struct {
-	Me      int
-	Host    bool
-	Rules   rules
-	Players []member
+	Tournament *tournament
+	Ticket     string
+	Me         int
+	Host       bool
+	Rules      rules
+	Players    []member
 }
 
 type action struct {
+	Mode                        string
+	Turn, Target                int
 	Action, Name, Fighter, Game string
 	Rules                       rules
 }
@@ -89,7 +93,7 @@ func (s *playtest) change(v *viewer, a action, now time.Time) error {
 		if !matchKey.MatchString(a.Game) || !strings.HasPrefix(a.Game, s.build+"/") {
 			return errors.New("Reload the current game")
 		}
-		if v.searching || isActive(s.rooms[v.reserved], now) {
+		if s.busy(v, now) || (s.cup != nil && s.cup.Ready[v.stats.Player]) {
 			return errors.New("Finish your match first")
 		}
 		name := strings.TrimSpace(a.Name)
@@ -106,16 +110,21 @@ func (s *playtest) change(v *viewer, a action, now time.Time) error {
 		if s.owner != v {
 			return errors.New("Only the organiser can change the rules")
 		}
+		if s.cup != nil && s.cup.Phase != "signup" {
+			return errors.New("Rules are locked for this tournament")
+		}
 		r := a.Rules
 		if (r.Seconds != 15 && r.Seconds != 30 && r.Seconds != 45 && r.Seconds != 60 && r.Seconds != 99) || r.Wins < 1 || r.Wins > 3 || !hasAsset(s.assets.Stages, r.Stage) {
 			return errors.New("Invalid stage or rules")
 		}
 		for _, other := range s.sessions {
-			if other.searching || isActive(s.rooms[other.reserved], now) {
+			if s.busy(other, now) {
 				return errors.New("Wait for active matches and searches to finish")
 			}
 		}
 		s.rules = r
+	case "create", "register", "drop", "remove", "start", "ready", "award", "retry", "interrupt", "close":
+		return s.tournamentAction(v, a, now)
 	default:
 		return errors.New("Unknown room action")
 	}
@@ -134,19 +143,32 @@ func (s *playtest) roomState(w http.ResponseWriter, r *http.Request, v *viewer) 
 	now := time.Now()
 	s.initialize(v)
 	v.seen = now
+	s.updateCup(now)
+	for id, p := range s.rooms {
+		if !now.Before(p.expires) {
+			delete(s.rooms, id)
+		}
+	}
 	if err := s.change(v, a, now); err != nil {
 		s.mu.Unlock()
 		http.Error(w, err.Error(), http.StatusConflict)
 		return
 	}
 	out := roomView{Me: v.stats.Player, Host: v == s.owner, Rules: s.rules}
+	out.Tournament = s.cup
+	if t := s.cup; t != nil && t.live != "" && t.live == v.reserved {
+		if p := s.rooms[t.live]; p != nil && !p.duel.started {
+			out.Ticket = t.live
+		}
+	}
 	for _, person := range s.sessions {
 		if !person.seen.IsZero() {
 			out.Players = append(out.Players, s.describe(person, now))
 		}
 	}
 	sort.Slice(out.Players, func(i, j int) bool { return out.Players[i].ID < out.Players[j].ID })
+	data, _ := json.Marshal(out)
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(out)
+	w.Write(data)
 }

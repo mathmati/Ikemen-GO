@@ -68,7 +68,10 @@ window.__arcade = (() => {
 		reservation = null;
 		$("standby").hidden = true;
 	}
-	window.addEventListener("pagehide",stop,{once:true});
+	window.addEventListener("pagehide",()=>{
+		stop();
+		if (match) navigator.sendBeacon("/duel?room="+encodeURIComponent(match.room)+"&action=left");
+	},{once:true});
 
 	function prompt(ticket) {
 		const end = performance.now()+15000;
@@ -121,6 +124,21 @@ window.__arcade = (() => {
 		} else lobby();
 
 		return new Promise(resolve => {
+			let entering=false;
+			async function scheduled(s) {
+				if (entering || current || match || cpu || !s.Ticket) return;
+				entering=true;
+				reservation={room:s.Ticket};
+				window.roomUI.lock(true);
+				controls();
+				try { resolve(await join(reservation)); }
+				catch {
+					cancel();
+					notify("Match interrupted. Check the tournament schedule.");
+				} finally { entering=false; }
+			}
+			window.addEventListener("room-state",e=>scheduled(e.detail));
+			scheduled(window.roomUI.state);
 			function practise() {
 				if (cpu || reservation) return;
 				cpu=true;
@@ -223,6 +241,7 @@ window.__arcade = (() => {
 			for (let i=0; i<12; i++) {
 				const {State}=await duel(match,i?"check":"result",{Winner:winner,Digest:hash});
 				if (State==="counted") {
+					match=null;
 					await board();
 					$("score-note").textContent="Result confirmed by both players.";
 					$("scoreboard").open=true;

@@ -166,7 +166,7 @@ window.__ikemenTabs = (() => {
 		$("heading").textContent = !complete ? "Match ended" : winner < 0 ? "Draw" :
 			side === "P" + (winner + 1) ? "You win" : cpu ? "CPU wins" : "You lose";
 		$("tag").textContent = cpu ? "Beginner CPU" : "Player match";
-		$("intro").textContent = "For another round, both players return to the lobby and choose Fight.";
+		$("intro").textContent = window.roomUI.state.Tournament ? "Return to the lobby for the next fixture." : "For another round, both players return to the lobby and choose Fight.";
 		if (cpu) $("status").textContent = complete ? "CPU match finished" : "CPU match stopped";
 		else if (complete) await window.__arcade.score(log,winner);
 		else window.__arcade.left();

@@ -28,6 +28,8 @@ import (
 const lifetime = 2 * time.Hour
 
 type playtest struct {
+	cup      *tournament
+	turn     int
 	owner    *viewer
 	admin    string
 	rules    rules
@@ -109,6 +111,12 @@ func (s *playtest) enter(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func newPair(game string, now time.Time) *pair {
+	p := &pair{game: game, signal: signaling.NewServer().Handler(), stream: newBridge(), expires: now.Add(2 * time.Minute)}
+	p.duel.deadline = now.Add(18 * time.Second)
+	return p
+}
+
 func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 	key := r.URL.Query().Get("game")
 	if !matchKey.MatchString(key) || !strings.HasPrefix(key, s.build+"/") {
@@ -117,7 +125,7 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 	}
 	s.mu.Lock()
 	now := time.Now()
-	if s.assets != nil && (v.game != key || isActive(s.rooms[v.reserved], now)) {
+	if s.assets != nil && (s.cup != nil || v.game != key || s.busy(v, now)) {
 		s.mu.Unlock()
 		http.Error(w, "Check your fighter selection or current match", http.StatusConflict)
 		return
@@ -146,8 +154,7 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 	if ok && !result.CPU {
 		room := s.rooms[result.Room]
 		if room == nil {
-			room = &pair{game: strings.SplitN(key, "/", 2)[1], signal: signaling.NewServer().Handler(), stream: newBridge(), expires: time.Now().Add(2 * time.Minute)}
-			room.duel.deadline = time.Now().Add(18 * time.Second)
+			room = newPair(strings.SplitN(key, "/", 2)[1], time.Now())
 			s.rooms[result.Room] = room
 		}
 		v.reserved = result.Room
@@ -180,7 +187,7 @@ func (s *playtest) room(w http.ResponseWriter, r *http.Request, v *viewer) {
 	name, hash, _ := strings.Cut(id, "-")
 	s.mu.Lock()
 	p := s.rooms[name]
-	if p == nil || !p.duel.started || time.Now().After(p.expires) || (r.URL.Path != "/bridge" && hash != p.game) {
+	if p == nil || p.finished || !p.duel.started || time.Now().After(p.expires) || (r.URL.Path != "/bridge" && hash != p.game) {
 		s.mu.Unlock()
 		http.NotFound(w, r)
 		return
@@ -314,7 +321,7 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" || r.Method == "HEAD" {
 		switch path {
-		case "/invite-card.js", "/ikemen.svg", "/room.js", "/room.css", "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
+		case "/invite-card.js", "/ikemen.svg", "/tournament.js", "/room.js", "/room.css", "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
 			if path == "/content.zip" || path == "/ikemen.wasm" {
 				h.Set("Cache-Control", "private, max-age=3600, no-transform")
 			}

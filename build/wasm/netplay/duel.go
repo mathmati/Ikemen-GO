@@ -133,11 +133,14 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 	case "result":
 		p.submit(side, result)
 	case "left":
-		if p.duel.started && !p.duel.counted {
+		if !p.duel.counted {
 			p.finished = true
 		}
 	case "check":
 	case "ready", "decline", "accept":
+		if p.finished {
+			break
+		}
 		started := p.duel.started
 		p.duel.respond(now, side, action)
 		if !started && p.duel.started {
@@ -151,6 +154,7 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		http.Error(w, "Unknown request", http.StatusBadRequest)
 		return
 	}
+	s.updateCup(now)
 	state := p.duel.state(now)
 	if p.finished && !p.duel.counted {
 		state = "cancelled"

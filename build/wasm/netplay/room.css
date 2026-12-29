@@ -38,3 +38,18 @@ dialog::backdrop{background:#040912dc}
 #save-card,#share-card{background:var(--p2);color:#07111c}
 #copied:not(:empty){position:fixed;top:60px;right:16px;background:#17273d;padding:8px;z-index:2}
 @media(max-width:400px){header b{font-size:19px}header button{padding:8px}dialog button{padding:8px 10px}}
+
+#new-cup,#cup{margin-top:10px;text-align:left;border:1px solid #364764;border-radius:8px;padding:10px 12px;background:#0b14278c;overflow-wrap:anywhere}
+#new-cup summary,#cup summary{font-size:14px;color:var(--p2);font-weight:650}
+#new-cup select{font:16px system-ui;background:#16223a;color:var(--ink);border:1px solid #42536c;padding:8px;border-radius:8px}
+#new-cup select,#new-cup button,#cup details,#manage button{margin:8px 6px 0 0}
+#cup h3{margin:4px 0;font-size:clamp(19px,4vw,28px)}
+#cup-note{font-size:14px;margin:0 0 10px;color:var(--dim)}
+#seeds{list-style:none;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px;padding:0}
+#seeds li{background:#1b2941;border-radius:4px;padding:5px 8px;font-size:14px}
+#seeds .scheduled{color:var(--p2)}
+#seeds button{margin-left:6px;padding:4px 8px;font-size:12px}
+#fixtures{font-size:14px;max-height:200px;overflow:auto}
+.tournament #find,.tournament #cpu,.tournament #room-controls .choices label:nth-child(3):has(#sparring),.tournament #overlay main:has(#cup:not([hidden])) :is(#status,#intro,#keys){display:none}
+.tournament #room-controls>.choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tournament #room-controls>.choices label:first-child{grid-column:auto}

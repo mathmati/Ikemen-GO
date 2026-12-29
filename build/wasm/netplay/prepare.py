@@ -29,7 +29,7 @@ def prepare(game):
     js += "\n".join(path.read_text(encoding="utf-8") for path in scripts)
     (game / "main.js").write_bytes(js.encode("utf-8"))
     (game / "ikemen.wasm.gz").write_bytes(gzip.compress(wasm, compresslevel=6, mtime=0))
-    for name in ("room.js", "room.css", "enter.html", "enter.js", "bridge.js", "challenge.js", "find.html", "find.js", "find.css"):
+    for name in ("tournament.js", "room.js", "room.css", "enter.html", "enter.js", "bridge.js", "challenge.js", "find.html", "find.js", "find.css"):
         (game / name).write_bytes((source / name).read_bytes())
 
 

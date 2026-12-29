@@ -34,6 +34,26 @@
 </div>
 <button id="set-rules">Apply rules</button>
 </details>
+<details id="new-cup" hidden>
+<summary>Organise a tournament</summary>
+<label>Format <select id="mode"><option value="league">Round robin</option><option value="knockout">Single elimination</option></select></label>
+<button id="create">Open registration</button>
+</details>
+<section id="cup" hidden>
+<p class="tag" id="cup-name"></p>
+<h3 id="cup-title"></h3>
+<p id="cup-note"></p>
+<ul id="seeds"></ul>
+<button class="action" id="register">Enter tournament</button>
+<button id="drop">Withdraw</button>
+<button id="start">Start tournament</button>
+<button class="action" id="ready">Ready to fight</button>
+<details id="fixture-list"><summary>Schedule and results</summary><ol id="fixtures"></ol></details>
+<details id="manage"><summary>Organiser controls</summary>
+<button id="retry">Retry game</button><button id="interrupt">Interrupt game</button>
+<span id="walkover"></span><button id="close-cup">Close tournament</button>
+</details>
+</section>
 <div id="room-note" role="status"></div>
 </div>
 <div id="room-people" hidden><p class="tag" id="count"></p><ul id="people"></ul></div>
@@ -91,6 +111,7 @@
 <script src="invite-card.js"></script>
 <script src="bridge.js"></script>
 <script src="room.js"></script>
+<script src="tournament.js"></script>
 <script src="challenge.js"></script>
 <script src="find.js"></script>
 <script src="loader.js"></script>
