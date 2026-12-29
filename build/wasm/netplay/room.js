@@ -147,7 +147,8 @@ window.roomUI = (() => {
 			} catch(err){note(err.message)}
 		};
 		async function poll(){
-			try { if(!document.hidden) await request(); }
+			// A player may keep fighting while a different tab is visible.
+			try { if(!document.hidden || document.body.classList.contains("playing")) await request(); }
 			catch {if(!playing)note("Reconnecting to the room…")}
 			setTimeout(poll,playing ? 3300 : 1400);
 		}

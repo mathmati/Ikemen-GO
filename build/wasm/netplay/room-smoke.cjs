@@ -46,7 +46,7 @@ async function join(link,mobile=false) {
 
 // Observe the input frame in GGPO PR #4 packets. The same bridge feeds
 // direct and relay games. Count frame numbers rather than packet arrivals.
-async function checkBackground(player) {
+async function checkBackground(player,watcher) {
 	await player.evaluate(()=>{
 		const port=window.__ikemenPeer.rollback, send=port.send;
 		window.paints=0;
@@ -70,6 +70,10 @@ async function checkBackground(player) {
 		await other.bringToFront();
 		const sample=()=>player.evaluate(()=>({hidden:document.hidden,frame:lastInputFrame,paints,t:performance.now()}));
 		await new Promise(resolve=>setTimeout(resolve,250));
+		await watcher.evaluate(()=>{
+			window.pictures=0;
+			document.getElementById("picture").addEventListener("load",()=>window.pictures++);
+		});
 		const before=await sample();
 		await new Promise(resolve=>setTimeout(resolve,3500));
 		const after=await sample();
@@ -79,6 +83,9 @@ async function checkBackground(player) {
 		const fps=1000*(after.frame-before.frame)/(after.t-before.t);
 		console.log("Background player",fps.toFixed(1),"game frames per second");
 		assert(fps>25,"Match stalled in a hidden tab");
+		const pictures=await watcher.evaluate(()=>window.pictures);
+		console.log("Spectator received",pictures,"frames during the background check");
+		assert(pictures>=8,"The spectator feed stalled in a hidden tab");
 	} finally {
 		await player.bringToFront();
 		await other.close();
@@ -123,9 +130,12 @@ async function run() {
 		await p.waitForSelector("#leave");
 		assert(await p.isHidden("#match-load"));
 	}));
-	if (timing) await checkBackground(guest);
 	await watcher.click("#streams button");
 	await watcher.waitForFunction(()=>document.querySelector("#picture").naturalWidth===480);
+	if (timing) {
+		const publisher=await owner.getAttribute("body","data-role")==="P1" ? owner : guest;
+		await checkBackground(publisher,watcher);
+	}
 	await watcher.click("#room-chat > summary");
 	await watcher.fill("#room-text","Good luck!");
 	await watcher.click("#send-room");
