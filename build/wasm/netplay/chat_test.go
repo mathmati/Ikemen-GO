@@ -39,3 +39,28 @@ func TestRoomChat(t *testing.T) {
 		t.Fatal("moderation")
 	}
 }
+
+func TestRemoveSession(t *testing.T) {
+	s, p, act := cupSetup(t, 2, "knockout")
+	act(1, "ready", 0)
+	act(2, "ready", 0)
+	live := s.rooms[s.cup.live]
+	live.duel.started = true
+	live.feed = newFeed()
+	frames := make(chan []byte, 1)
+	live.feed.viewers[3] = frames
+	a := action{Action: "removeSession", Target: 3}
+	if s.change(p[1], a, time.Now()) == nil || p[2].removed {
+		t.Fatal("unauthorised removal")
+	}
+	if s.change(p[0], a, time.Now()) != nil || !p[2].removed || live.feed.viewers[3] != nil {
+		t.Fatal("spectator still attached")
+	}
+	if live.finished {
+		t.Fatal("removing a spectator ended the fight")
+	}
+	a.Target = 2
+	if s.change(p[0], a, time.Now()) != nil || !p[1].removed || !live.finished || s.cup.Phase != "hold" || len(s.cup.Results) != 0 {
+		t.Fatal("unconfirmed result after removal")
+	}
+}

@@ -18,7 +18,7 @@
 		if(room.playing) return;
 		panel.hidden=false;
 		const muted=s.Players.find(p=>p.ID===s.Me)?.Muted;
-		text.disabled=$("send-room").disabled=muted;
+		text.disabled=$("send-room").disabled=$("replies").hidden=muted;
 		text.placeholder=muted?"Muted by the organiser":"Message everyone in this room";
 		const messages=(s.Messages||[]).filter(m=>!hidden.has(m.Player));
 		if(panel.open) seen=messages.at(-1)?.Seq || 0;
@@ -41,7 +41,7 @@
 			new Option(p.Name+(p.Muted?" · Muted":""),String(p.ID))));
 		if([...select.options].some(o=>o.value===selected))select.value=selected;
 		$("chat-tools").hidden=!select.options.length;
-		$("moderate").hidden=!s.Host;
+		$("moderate").hidden=$("remove-session").hidden=!s.Host;
 		select.onchange=()=>{
 			const id=+select.value;
 			$("ignore").textContent=hidden.has(id)?"Show messages":"Hide messages";
@@ -60,6 +60,15 @@
 		const muted=room.state.Players.find(p=>p.ID===id)?.Muted;
 		send({Action:muted?"unmute":"mute",Target:id});
 	};
+	$("remove-session").onclick=()=>{
+		const id=+$("chat-player").value;
+		if(confirm("Remove "+room.name(id)+" from this room? This ends their session. Anyone with the invite can still open a new one.")) {
+			send({Action:"removeSession",Target:id});
+		}
+	};
+	for (const button of $("replies").children) {
+		button.onclick=()=>send({Action:"say",Text:button.textContent});
+	}
 	$("clear-room").onclick=()=>{
 		if(confirm("Clear room chat for everyone?")) send({Action:"clear"});
 	};

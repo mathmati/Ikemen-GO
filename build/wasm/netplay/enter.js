@@ -1,5 +1,9 @@
 "use strict";
 (async () => {
+	if (location.search==="?removed") {
+		document.getElementById("status").textContent="The organiser removed this session.";
+		return;
+	}
 	const key = location.hash.slice(1);
 	history.replaceState(null, "", "/");
 	if (!/^[A-Za-z0-9]{52}$/.test(key)) return;

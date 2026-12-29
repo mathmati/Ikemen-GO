@@ -40,10 +40,14 @@ func (s *playtest) chatAction(v *viewer, a action, now time.Time) error {
 			s.messages = nil
 			return nil
 		}
-	case "mute", "unmute":
+	case "mute", "unmute", "removeSession":
 		if s.owner == v {
 			for _, p := range s.sessions {
 				if p.stats.Player == a.Target && p != v {
+					if a.Action == "removeSession" {
+						s.removeSession(p, now)
+						return nil
+					}
 					p.muted = a.Action == "mute"
 					return nil
 				}
@@ -51,4 +55,33 @@ func (s *playtest) chatAction(v *viewer, a action, now time.Time) error {
 		}
 	}
 	return errors.New("Only the organiser can moderate other players")
+}
+
+// Revoke one browser session. The invitation itself still works in a new
+// browser, so the organiser should close the room if the link is public.
+func (s *playtest) removeSession(v *viewer, now time.Time) {
+	v.removed = true
+	v.seen = time.Time{}
+	if v.cancelSearch != nil {
+		v.cancelSearch()
+	}
+	id := v.stats.Player
+	if s.cup != nil && s.cup.Phase == "signup" && s.cup.participants[id] != nil {
+		_ = s.tournamentAction(s.owner, action{Action: "remove", Target: id, Turn: s.cup.Turn}, now)
+	}
+	for _, p := range s.rooms {
+		if p.members[0] == v || p.members[1] == v {
+			if !p.duel.counted {
+				p.finished = true
+				p.duel.cancelled = true
+				p.feed.stop()
+				if p.stream != nil {
+					p.stream.finish()
+				}
+			}
+		} else if p.feed != nil {
+			p.feed.remove(id)
+		}
+	}
+	s.updateCup(now)
 }

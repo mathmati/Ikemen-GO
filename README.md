@@ -32,7 +32,7 @@ The organiser sets the stage, seconds per round and wins required. Choose **Orga
 * **Round robin** awards three points for a win and one for a draw. Tied leaders play a knockout.
 * **Single elimination** advances the winner. Draws are replayed.
 * **Spectators** can choose **Watch** if both players tick **Allow spectators** before starting. The silent view shows just the game. Up to eight spectators can watch a fight.
-* **Room chat** includes everyone in the lobby. Match chat is between the fighters. You can hide messages, and the organiser can mute a player or clear the room chat.
+* **Room chat** includes everyone in the lobby. Match chat is between the fighters. Use quick replies or hide messages. The organiser can mute a player, remove a browser session or clear the chat. Someone with the invite can return in a new profile.
 
 Both browsers must agree on the result. The organiser can retry an interrupted game or award a walkover. Close the tournament to resume quick play. Scores and messages expire with the room.
 

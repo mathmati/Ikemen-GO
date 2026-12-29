@@ -5,6 +5,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
@@ -47,6 +48,8 @@ type playtest struct {
 }
 
 type viewer struct {
+	removed             bool
+	cancelSearch        context.CancelFunc
 	muted               bool
 	lastMessage         time.Time
 	share               bool
@@ -98,6 +101,10 @@ func (s *playtest) enter(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	w.Header().Set("X-Player-Invite", s.secret)
 	if c, err := r.Cookie(s.cookieName()); err == nil && s.sessions[c.Value] != nil {
+		if s.sessions[c.Value].removed {
+			http.Error(w, "This session has been removed", http.StatusForbidden)
+			return
+		}
 		if admin {
 			s.owner = s.sessions[c.Value]
 		}
@@ -152,11 +159,18 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 		http.Error(w, "Try again shortly", http.StatusTooManyRequests)
 		return
 	}
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	v.cancelSearch = cancel
 	v.searching = true
 	v.last = now
 	s.mu.Unlock()
-	result, ok := s.queue.match(r.Context(), key)
+	result, ok := s.queue.match(ctx, key)
 	s.mu.Lock()
+	v.cancelSearch = nil
+	if v.removed {
+		ok = false
+	}
 	v.searching = false
 	if ok && !result.CPU {
 		room := s.rooms[result.Room]
@@ -292,7 +306,12 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(s.cookieName()); err == nil {
 		s.mu.Lock()
 		v = s.sessions[c.Value]
+		removed := v != nil && v.removed
 		s.mu.Unlock()
+		if removed {
+			http.Error(w, "This session has been removed", http.StatusGone)
+			return
+		}
 	}
 	if v == nil {
 		http.Error(w, "Open the original invitation.", http.StatusForbidden)

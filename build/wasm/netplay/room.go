@@ -143,7 +143,7 @@ func (s *playtest) change(v *viewer, a action, now time.Time) error {
 			}
 		}
 		s.rules = r
-	case "say", "mute", "unmute", "clear":
+	case "say", "mute", "unmute", "clear", "removeSession":
 		return s.chatAction(v, a, now)
 	case "create", "register", "drop", "remove", "start", "ready", "award", "retry", "interrupt", "close":
 		return s.tournamentAction(v, a, now)
@@ -163,6 +163,11 @@ func (s *playtest) roomState(w http.ResponseWriter, r *http.Request, v *viewer) 
 	}
 	s.mu.Lock()
 	now := time.Now()
+	if v.removed {
+		s.mu.Unlock()
+		http.Error(w, "Session removed", 410)
+		return
+	}
 	s.initialize(v)
 	v.seen = now
 	s.updateCup(now)
@@ -188,7 +193,7 @@ func (s *playtest) roomState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		}
 	}
 	for _, person := range s.sessions {
-		if !person.seen.IsZero() {
+		if !person.seen.IsZero() && !person.removed {
 			out.Players = append(out.Players, s.describe(person, now))
 		}
 	}

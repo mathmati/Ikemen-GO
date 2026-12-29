@@ -138,6 +138,16 @@ func (f *feed) publish(c *websocket.Conn) {
 	}
 }
 
+func (f *feed) remove(id int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if ch := f.viewers[id]; ch != nil {
+		delete(f.viewers, id)
+		close(ch)
+		f.notify()
+	}
+}
+
 func (f *feed) subscribe(c *websocket.Conn, id int) {
 	f.mu.Lock()
 	if len(f.viewers) >= 8 || f.viewers[id] != nil {
@@ -168,7 +178,10 @@ func (f *feed) subscribe(c *websocket.Conn, id int) {
 			return
 		case <-left:
 			return
-		case frame := <-frames:
+		case frame, open := <-frames:
+			if !open {
+				return
+			}
 			c.SetWriteDeadline(time.Now().Add(3 * time.Second))
 			if websocket.Message.Send(c, frame) != nil {
 				return

@@ -40,6 +40,10 @@ window.roomUI = (() => {
 		const init = {cache:"no-store",signal:AbortSignal.timeout(9000)};
 		if (action) Object.assign(init,{method:"POST",body:JSON.stringify(action)});
 		const response = await fetch("/room",init);
+		if (response.status===410) {
+			sessionStorage.removeItem("quick-invite");
+			location.replace("/?removed");
+		}
 		if (!response.ok) throw Error(response.status===409 ? (await response.text()).trim() : "Room unavailable. Check your invitation.");
 		const snapshot = await response.json();
 		if (seq>applied) {
