@@ -4,10 +4,10 @@
 window.__ikemenLobby = async function (setStatus) {
 	const content = await gameContentID("/ikemen");
 	const tabs = window.__ikemenTabs;
-	const {host, room, restart, panel, cpu} = tabs ? await tabs.ready(content) : await localRoom(setStatus);
-	const args = ["-windowed", "-width", "640", "-height", "480", "-rounds", "1", "-time", tabs ? "45" : "15",
-		"-p1", "kfm", "-p2", "kfm", "-p2.pal", "2", "-draws", "0",
-		"-s", "stages/stage0.def", "-log", "save/webrtc.txt"];
+	const {host, room, restart, panel, cpu, lineup} = tabs ? await tabs.ready(content) : await localRoom(setStatus);
+	const args = ["-windowed", "-width", "640", "-height", "480", "-rounds", String(lineup?.Wins || 1), "-time", lineup ? String(lineup.Seconds) : tabs ? "45" : "15",
+		"-p1", lineup?.P1 || "kfm", "-p2", lineup?.P2 || "kfm", "-p2.pal", lineup && lineup.P1 !== lineup.P2 ? "1" : "2", "-draws", "0",
+		"-s", lineup?.Stage || "stages/stage0.def", "-log", "save/webrtc.txt"];
 	if (cpu) {
 		tabs.playing();
 		return [...args, "-p2.ai", "1"];

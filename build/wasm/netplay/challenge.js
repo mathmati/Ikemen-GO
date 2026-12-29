@@ -35,7 +35,7 @@ window.__arcade = (() => {
 					tr.className = "me";
 					$("record").textContent = p.Wins + "W  " + p.Losses + "L  " + p.Draws + "D";
 				}
-				for (const value of [points || p.Losses ? rank : "–", "Fighter " + p.Player + (you ? " · You" : ""), p.Wins, p.Losses, p.Draws, p.Streak, points]) {
+				for (const value of [points || p.Losses ? rank : "–", window.roomUI.name(p.Player) + (you ? " · You" : ""), p.Wins, p.Losses, p.Draws, p.Streak, points]) {
 					const cell = document.createElement("td");
 					cell.textContent = value;
 					tr.append(cell);
@@ -96,7 +96,7 @@ window.__arcade = (() => {
 		for (let i=0;i<100;i++) {
 			const state = await duel(ticket,"ready");
 			if (state.State === "play") {
-				match = {room:ticket.room, host:state.Host};
+				match = {room:ticket.room, host:state.Host, lineup:state.Lineup};
 				reservation = null;
 				return match;
 			}
@@ -108,6 +108,7 @@ window.__arcade = (() => {
 	}
 
 	async function choose(key, controls, lobby) {
+		await window.roomUI.open(decodeURIComponent(key));
 		board();
 		let saved;
 		try {
@@ -124,10 +125,11 @@ window.__arcade = (() => {
 				if (cpu || reservation) return;
 				cpu=true;
 				$("standby").hidden=!current;
-				resolve({cpu:true});
+				resolve({cpu:true,lineup:window.roomUI.practice()});
 			}
 			function cancel() {
 				stop();
+				window.roomUI.lock(false);
 				if (cpu) notify("Practice");
 				else lobby();
 			}
@@ -141,7 +143,9 @@ window.__arcade = (() => {
 			};
 
 			async function search() {
+				if (current || cpu || !await window.roomUI.save()) return;
 				if (current || cpu) return;
+				window.roomUI.lock(true);
 				current=new AbortController();
 				const token=current;
 				waitOnly=false;
@@ -230,5 +234,8 @@ window.__arcade = (() => {
 		} catch {}
 		$("score-note").textContent="Result unconfirmed. No points shown.";
 	}
-	return {choose, end, score};
+	function left(){
+		if(match)duel(match,"left").catch(()=>{});
+	}
+	return {choose, end, score, left};
 })();

@@ -72,7 +72,7 @@ document.getElementById("copy").onclick = async () => {
 		await navigator.clipboard.writeText(location.origin + "/#" + code);
 		msg.textContent = "Invite copied";
 	} catch {
-		msg.textContent = "Share your original link";
+		msg.textContent = "Use the player link in the host window";
 	}
 	setTimeout(() => { msg.textContent = ""; }, 4000);
 };

@@ -425,7 +425,7 @@ Build the extra host from the GGPO module so it uses the same dependencies.
 netplay="$PWD/build/wasm/netplay"
 out="$PWD/bin/Ikemen_GO-WebRTC"
 go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" \
-  "$netplay/invite.go" "$netplay/roster.go" "$netplay/host.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
+  "$netplay/invite.go" "$netplay/roster.go" "$netplay/room.go" "$netplay/host.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
 python3 "$netplay/prepare.py" "$out"
 cd "$out"
 ./invite -interactive
@@ -451,7 +451,7 @@ of the package.
 ```text
 bridge.js  challenge.js  content.zip  enter.html  enter.js
 find.css  find.html  find.js  fs-shim.js  ikemen.wasm  ikemen.wasm.gz
-LICENCE.txt  loader.js  main.js  NOTICES.txt  tabs.css  touch.js
+LICENCE.txt  loader.js  main.js  NOTICES.txt  room.css  room.js  tabs.css  touch.js
 version.txt  wasm_exec.js
 ```
 
@@ -493,33 +493,10 @@ compatibility test still requires playing the character or stage.
 
 ### Change a Quick Match fighter
 
-The host supplies the roster. Guests open the same invitation and get the
-host's game. The supplied match starts from fixed player and stage arguments,
-so adding a character to `data/select.def` alone does not change the fight.
-There is no character selection screen in this experiment.
-
-To try a different second player in the Windows kit, stop the host and
-work in a separate copy of the extracted folder.
-
-1. Use a trusted character you have permission to share. In `game/content.zip`,
-   add the complete character folder at `chars/guest/` with `guest.def` and
-   all the files it references. Keep `chars/`, `data/` and the other game
-   directories at the root of the archive. Use an ordinary ZIP with stored
-   or deflated entries. Keep the path and filename case consistent.
-2. Open `game/main.js` in a text editor. In the match arguments change
-   `"-p2", "kfm"` to `"-p2", "guest"`. Change the Player 2 label in
-   `game/find.html` to match. For a source build, edit
-   `build/wasm/netplay/lobby.js` and `find.html` before running
-   `prepare.py`. Rebuilding overwrites changes to generated files.
-3. Start `Host.cmd` again and give both players the new full invitation.
-   Try the matchup locally before sharing. The host serves the updated
-   files. The game checks the build and game content before pairing.
-
-I tested this with an extra copy of the bundled Kung Fu Man 720 variant
-in a separate character folder. Both Chrome players completed a round
-with identical results. Other characters may need changes for compatibility.
-Stage selection also uses a fixed argument, `"-s", "stages/stage0.def"`.
-
-For ordinary offline play, use **Load game…** to import a trusted character
-or game ZIP. Press **Shift+F8** on desktop or hide the touch controls on a
-phone to show the picker. A local import does not change the hosted match.
+The host window shows two separate links. Open the organiser link on a
+trusted device to choose the stage, round length and wins required. Keep
+that link private. Share the **player** link or use **Copy invite**, which
+always copies the player link. Players can join the same room from separate
+browser profiles or devices. Each player enters a name, picks their fighter
+and chooses **Fight**. The practice opponent only affects CPU play. Both
+players receive the same locked matchup before the game starts.

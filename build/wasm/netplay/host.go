@@ -188,7 +188,9 @@ func interactiveHost(ln net.Listener, origin, version string, assets *roster) er
 		return errors.New("the game did not become reachable, so the host stopped")
 	}
 	deadline, _ := ctx.Deadline()
-	fmt.Println("Open this full link in both browsers. Keep it private.")
+	fmt.Println("Organiser link for the host only. Keep this private.")
+	fmt.Println(origin + "/#" + game.admin)
+	fmt.Println("Player invitation. Share this link with trusted friends.")
 	fmt.Println(origin + "/#" + game.secret)
 	fmt.Println("Both players choose Fight. The first can practise against the CPU while waiting.")
 	fmt.Println("Press Enter to stop. Expires at", deadline.Local().Format("15:04:05 MST"))

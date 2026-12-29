@@ -9,19 +9,38 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="tabs.css">
 <link rel="stylesheet" href="find.css">
+<link rel="stylesheet" href="room.css">
 </head>
 <body>
 <div id="stage"><canvas id="ikemen-canvas" width="640" height="480" aria-label="Quick VS match"></canvas></div>
 <div id="overlay">
 <header><b><i>IKEMEN</i> <em>GO</em></b><span><span id="copied" role="status"></span><button id="copy">Copy invite</button></span></header>
 <main>
-<p class="tag" id="tag">Private match &nbsp; / &nbsp; Two players</p>
-<h1 id="heading">Find a <i>fight</i></h1>
-<p class="intro" id="intro">Join a waiting player or host automatically. Practise against the CPU while you wait for a challenger.</p>
-<div class="players">
-<section><h2><span>P1</span> Kung Fu Man <small id="p1">You</small></h2></section>
+<p class="tag" id="tag">Private room &nbsp; / &nbsp; Quick match</p>
+<h1 id="heading">Fight <i>room</i></h1>
+<p class="intro" id="intro">Choose your fighter. Fight pairs you with another player, or lets you practise while you wait.</p>
+<div id="room-controls" hidden>
+<div class="choices">
+<label>Player name<input id="nickname" maxlength="20" autocomplete="off" spellcheck="false"></label>
+<label>Your fighter<select id="fighter"></select></label>
+<label>Practice opponent<select id="sparring"></select></label>
+</div>
+<details id="host-settings" hidden>
+<summary>Organiser · Match rules</summary>
+<div class="choices">
+<label>Stage<select id="arena"></select></label>
+<label>Round length<select id="duration"><option>15</option><option>30</option><option selected>45</option><option>60</option><option>99</option></select></label>
+<label>First to<select id="wins"><option>1</option><option>2</option><option>3</option></select></label>
+</div>
+<button id="set-rules">Apply rules</button>
+</details>
+<div id="room-note" role="status"></div>
+</div>
+<div id="room-people" hidden><p class="tag" id="count"></p><ul id="people"></ul></div>
+<div class="players" hidden>
+<section><h2><span>P1</span> <strong id="char1"></strong> <small id="p1">You</small></h2></section>
 <b aria-hidden="true">VS</b>
-<section><h2><span>P2</span> Kung Fu Man <small id="p2">Open</small></h2></section>
+<section><h2><span>P2</span> <strong id="char2"></strong> <small id="p2">Open</small></h2></section>
 </div>
 <div id="progress-track"><div id="progress-bar"></div></div>
 <p id="status" role="status">Loading game… Keep this page open.</p>
@@ -38,7 +57,7 @@
 <table><thead><tr><th>#</th><th>Player</th><th>W</th><th>L</th><th>D</th><th>Streak</th><th>Pts</th></tr></thead><tbody id="scores"></tbody></table>
 <p id="score-note">Player matches only. Win 3 points, draw 1. Scores expire with this invitation.</p>
 </details>
-<p id="fine">Stage 0 &nbsp; · &nbsp; One 45-second round &nbsp; · &nbsp; Level 1 CPU</p>
+<p id="fine">Level 1 CPU</p>
 <p id="keys">Move with the arrows. Attack with Z X C or A S D. Touch controls appear in the fight.</p>
 <p class="notice">Keep the game visible. Share only with a friend. Direct play can reveal your IP address to the other player. If blocked, game and chat use a private relay.</p>
 </main>
@@ -65,6 +84,7 @@
 <script src="wasm_exec.js"></script>
 <script src="fs-shim.js"></script>
 <script src="bridge.js"></script>
+<script src="room.js"></script>
 <script src="challenge.js"></script>
 <script src="find.js"></script>
 <script src="loader.js"></script>

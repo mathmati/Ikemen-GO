@@ -17,6 +17,7 @@ window.__ikemenTabs = (() => {
 		for (const id of ["find", "cpu", "cancel", "home", "wait"]) $(id).hidden = !ids.includes(id);
 	}
 	function lobby() {
+		window.roomUI.lock(false);
 		controls("find", "cpu");
 		$("cpu").textContent = "Play CPU";
 		$("p2").textContent = "Open";
@@ -30,6 +31,7 @@ window.__ikemenTabs = (() => {
 		const key = encodeURIComponent(build + "/" + content);
 		const choice = await window.__arcade.choose(key, controls, lobby);
 		controls();
+		window.roomUI.match(choice);
 		$("progress-track").hidden = true;
 		cpu = !!choice.cpu;
 		side = cpu || choice.host ? "P1" : "P2";
@@ -167,7 +169,8 @@ window.__ikemenTabs = (() => {
 		$("intro").textContent = "For another round, both players return to the lobby and choose Fight.";
 		if (cpu) $("status").textContent = complete ? "CPU match finished" : "CPU match stopped";
 		else if (complete) await window.__arcade.score(log,winner);
+		else window.__arcade.left();
 	}
-	return {ready, chat, playing, summary, failed() { window.__arcade.end();stop(); }, connected() {},
+	return {ready, chat, playing, summary, failed() { window.__arcade.left();window.__arcade.end();stop(); }, connected() {},
 		rewound(n) { $("stats").textContent = n + (n === 1 ? " rollback" : " rollbacks"); }};
 })();

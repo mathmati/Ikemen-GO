@@ -76,7 +76,7 @@ func (d *duel) respond(now time.Time, i int, action string) {
 // finished human round once. A disagreement awards neither player a point.
 func (p *pair) submit(side int, r report) {
 	d := &p.duel
-	if !d.started || d.counted || d.mismatch || d.reports[side] != nil {
+	if p.finished || !d.started || d.counted || d.mismatch || d.reports[side] != nil {
 		return
 	}
 	d.reports[side] = &r
@@ -132,12 +132,19 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 	switch action {
 	case "result":
 		p.submit(side, result)
+	case "left":
+		if p.duel.started && !p.duel.counted {
+			p.finished = true
+		}
 	case "check":
 	case "ready", "decline", "accept":
 		started := p.duel.started
 		p.duel.respond(now, side, action)
 		if !started && p.duel.started {
-			p.expires = now.Add(10 * time.Minute)
+			p.expires = now.Add(15 * time.Minute)
+			if s.assets != nil {
+				p.picks = lineup{p.members[0].fighter, p.members[1].fighter, s.rules}
+			}
 		}
 	default:
 		s.mu.Unlock()
@@ -145,12 +152,17 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		return
 	}
 	state := p.duel.state(now)
+	if p.finished && !p.duel.counted {
+		state = "cancelled"
+	}
+	picks := p.picks
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(struct {
-		State string
-		Host  bool
-	}{state, side == 0})
+		State  string
+		Host   bool
+		Lineup lineup
+	}{state, side == 0, picks})
 }
 
 func (s *playtest) standings(w http.ResponseWriter, v *viewer) {

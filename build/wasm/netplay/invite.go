@@ -28,6 +28,9 @@ import (
 const lifetime = 2 * time.Hour
 
 type playtest struct {
+	owner    *viewer
+	admin    string
+	rules    rules
 	assets   *roster
 	origin   string
 	secret   string
@@ -40,25 +43,29 @@ type playtest struct {
 }
 
 type viewer struct {
-	stats     record
-	reserved  string
-	searching bool
-	last      time.Time
+	name, fighter, game string
+	seen                time.Time
+	stats               record
+	reserved            string
+	searching           bool
+	last                time.Time
 }
 
 type pair struct {
-	duel    duel
-	game    string
-	signal  http.Handler
-	members [2]*viewer
-	joined  bool
-	stream  *bridge
-	expires time.Time
+	picks    lineup
+	finished bool
+	duel     duel
+	game     string
+	signal   http.Handler
+	members  [2]*viewer
+	joined   bool
+	stream   *bridge
+	expires  time.Time
 }
 
 func newTest(origin, build string) *playtest {
 	return &playtest{
-		origin: origin, build: build, secret: rand.Text() + rand.Text(), until: time.Now().Add(lifetime),
+		origin: origin, build: build, admin: rand.Text() + rand.Text(), secret: rand.Text() + rand.Text(), until: time.Now().Add(lifetime),
 		queue: newMatchQueue(45 * time.Second), sessions: make(map[string]*viewer), rooms: make(map[string]*pair),
 	}
 }
@@ -74,13 +81,18 @@ func (s *playtest) cookieName() string {
 
 func (s *playtest) enter(w http.ResponseWriter, r *http.Request) {
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 128))
-	if err != nil || subtle.ConstantTimeCompare(data, []byte(s.secret)) != 1 {
+	admin := subtle.ConstantTimeCompare(data, []byte(s.admin)) == 1
+	if err != nil || (!admin && subtle.ConstantTimeCompare(data, []byte(s.secret)) != 1) {
 		http.Error(w, "Invalid invitation", http.StatusForbidden)
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	w.Header().Set("X-Player-Invite", s.secret)
 	if c, err := r.Cookie(s.cookieName()); err == nil && s.sessions[c.Value] != nil {
+		if admin {
+			s.owner = s.sessions[c.Value]
+		}
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -90,6 +102,9 @@ func (s *playtest) enter(w http.ResponseWriter, r *http.Request) {
 	}
 	id := rand.Text()
 	s.sessions[id] = &viewer{stats: record{Player: len(s.sessions) + 1}}
+	if admin {
+		s.owner = s.sessions[id]
+	}
 	http.SetCookie(w, &http.Cookie{Name: s.cookieName(), Value: id, Path: "/", Secure: strings.HasPrefix(s.origin, "https://"), HttpOnly: true, SameSite: http.SameSiteStrictMode, Expires: s.until})
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -102,6 +117,11 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 	}
 	s.mu.Lock()
 	now := time.Now()
+	if s.assets != nil && (v.game != key || isActive(s.rooms[v.reserved], now)) {
+		s.mu.Unlock()
+		http.Error(w, "Check your fighter selection or current match", http.StatusConflict)
+		return
+	}
 	for id, room := range s.rooms {
 		if now.After(room.expires) {
 			delete(s.rooms, id)
@@ -266,6 +286,9 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.assets != nil {
 		switch r.Method + " " + path {
+		case "GET /room", "POST /room":
+			s.roomState(w, r, v)
+			return
 		case "GET /catalog":
 			h.Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(s.assets.catalog)
@@ -291,7 +314,7 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" || r.Method == "HEAD" {
 		switch path {
-		case "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
+		case "/room.js", "/room.css", "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
 			if path == "/content.zip" || path == "/ikemen.wasm" {
 				h.Set("Cache-Control", "private, max-age=3600, no-transform")
 			}
@@ -379,6 +402,7 @@ func main() {
 	test := newTest(origin, strings.TrimSpace(string(data)))
 	test.assets = assets
 	fmt.Println(test.origin + "/#" + url.PathEscape(test.secret))
+	fmt.Println(test.origin + "/#" + test.admin)
 	srv := gameServer(test)
 	time.AfterFunc(lifetime, func() { srv.Close() })
 	if err := srv.Serve(ln); err != http.ErrServerClosed {
