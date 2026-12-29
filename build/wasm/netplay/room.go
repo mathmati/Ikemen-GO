@@ -84,7 +84,7 @@ func (s *playtest) initialize(v *viewer) {
 }
 
 func isActive(p *pair, now time.Time) bool {
-	return p != nil && p.duel.started && !p.duel.counted && !p.duel.mismatch && !p.finished && now.Before(p.expires)
+	return p.holdsSeats(now) && p.duel.started
 }
 
 func (s *playtest) describe(v *viewer, now time.Time) member {

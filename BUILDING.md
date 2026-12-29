@@ -521,6 +521,12 @@ spectator video keep advancing. Add `--relay` to simulate a browser without
 WebRTC and verify that the other player switches to the relay. The two
 options can be combined. These checks use Chrome on loopback.
 
+Use `--recovery` to cancel while a fighter loads and immediately rematch.
+The test also drops one result request and one reply, then checks that
+both clients confirm a single result. The host waits up to 30 seconds for
+the second report. A missing or mismatched report leaves the fixture on
+hold for the organiser.
+
 For a manual test, start with **Organise a tournament**, open registration
 and enter from two profiles. Enable **Allow spectators** in both. Start
 the tournament and ready both players. Use **Watch** in a third profile.

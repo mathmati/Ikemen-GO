@@ -253,9 +253,16 @@ window.__arcade = (() => {
 		const text = log.replace(/table: 0x[0-9a-f]+/gi,"table");
 		const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
 		const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-		try {
-			for (let i=0; i<12; i++) {
-				const {State}=await duel(match,i?"check":"result",{Winner:winner,Digest:hash});
+		const result={Winner:winner,Digest:hash};
+		const until=performance.now()+14000;
+		let posted=false;
+		$("score-note").textContent="Confirming result…";
+		for (let i=0; i<12 && performance.now()<until; i++) {
+			try {
+				// The host accepts only the first report per seat. Resending the
+				// same report is safe if either the request or its reply was lost.
+				const {State}=posted ? await duel(match,"check") : await duel(match,"result",result);
+				posted=true;
 				if (State==="counted") {
 					match=null;
 					await board();
@@ -264,9 +271,11 @@ window.__arcade = (() => {
 					return;
 				}
 				if (State!=="play") break;
-				await nap(650);
+			} catch {
+				$("score-note").textContent="Reconnecting to confirm the result…";
 			}
-		} catch {}
+			await nap(650);
+		}
 		$("score-note").textContent="Result unconfirmed. No points shown.";
 	}
 	function left(){

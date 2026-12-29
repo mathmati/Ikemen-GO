@@ -138,23 +138,23 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 	}
 	s.mu.Lock()
 	now := time.Now()
-	if s.assets != nil && (s.cup != nil || v.game != key || s.busy(v, now)) {
+	if (s.assets != nil && (s.cup != nil || v.game != key)) || s.rooms[v.reserved].holdsSeats(now) {
 		s.mu.Unlock()
 		http.Error(w, "Check your fighter selection or current match", http.StatusConflict)
 		return
 	}
+	// Keep recent results available for acknowledgements without charging
+	// them against the limit for simultaneous matches.
+	active := 0
 	for id, room := range s.rooms {
-		if now.After(room.expires) {
+		if !now.Before(room.expires) {
 			room.feed.stop()
 			delete(s.rooms, id)
+		} else if room.holdsSeats(now) {
+			active++
 		}
 	}
-	if old := s.rooms[v.reserved]; old != nil && !old.duel.started && old.duel.state(now) != "cancelled" {
-		s.mu.Unlock()
-		http.Error(w, "Answer your existing challenge first", http.StatusConflict)
-		return
-	}
-	if v.searching || len(s.rooms) >= 32 || now.Sub(v.last) < 300*time.Millisecond {
+	if v.searching || active >= 32 || now.Sub(v.last) < 300*time.Millisecond {
 		s.mu.Unlock()
 		http.Error(w, "Try again shortly", http.StatusTooManyRequests)
 		return

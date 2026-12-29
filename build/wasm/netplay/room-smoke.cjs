@@ -9,6 +9,7 @@ const {chromium} = require("playwright-core");
 
 const kit = path.resolve(process.argv[2] || "Ikemen-Quick-Match");
 const timing = process.argv.includes("--timing");
+const recovery = process.argv.includes("--recovery");
 const relay = process.argv.includes("--relay");
 const browsers = [];
 const host = spawn(path.join(kit,"bin","invite.exe"),["-interactive"], {
@@ -93,6 +94,45 @@ async function checkBackground(player,watcher) {
 	}
 }
 
+// Cancel before both rosters are ready. Both clients must be able to
+// enter a new search immediately, even though the old offer is recent.
+async function cancelLoad(owner,guest) {
+	await guest.evaluate(()=>{
+		window.prefetchLazy=()=>new Promise(()=>{});
+	});
+	await owner.click("#find");
+	await guest.tap("#find");
+	await guest.waitForSelector("#cancel-load");
+	await guest.tap("#cancel-load");
+	await guest.waitForSelector("#room-controls");
+	await owner.waitForSelector("#find");
+	await owner.click("#find");
+	await guest.tap("#find");
+	await owner.waitForSelector("#leave");
+	await guest.waitForSelector("#leave");
+	await guest.tap("#leave");
+	await Promise.all([owner,guest].map(async p=>{
+		await p.click("#home");
+		await p.waitForSelector("#room-controls");
+	}));
+}
+
+// Drop one request before delivery and the other player's reply after
+// delivery. Retrying must produce exactly one confirmed result.
+async function dropResult(p,afterDelivery) {
+	await p.evaluate(after=>{
+		const send=window.fetch;
+		window.submissions=0;
+		window.fetch=async (url,options)=>{
+			if(String(url).includes("action=result") && ++window.submissions===1) {
+				if(after) await send(url,options);
+				throw new TypeError("Test connection loss");
+			}
+			return send(url,options);
+		};
+	},afterDelivery);
+}
+
 async function run() {
 	host.stdin.write("1\n");
 	const organiser = await readInvitation(), player = await readInvitation();
@@ -108,6 +148,11 @@ async function run() {
 	await owner.selectOption("#duration","15");
 	await owner.click("#set-rules");
 	await owner.waitForFunction(()=>!document.querySelector("#host-settings").open);
+	if (recovery) {
+		await cancelLoad(owner,guest);
+		await dropResult(owner,true);
+		await dropResult(guest,false);
+	}
 	for (const p of [owner,guest]) await p.check("#share");
 	await owner.click("#new-cup summary");
 	await owner.selectOption("#mode","knockout");
@@ -151,6 +196,12 @@ async function run() {
 	await owner.keyboard.press("x",{delay:160});
 	await Promise.all([owner,guest].map(async p=>{
 		await p.waitForFunction(()=>document.querySelector("#score-note").textContent.startsWith("Result confirmed"),null,{timeout:120000});
+		if (recovery) {
+			assert.equal(await p.evaluate(()=>window.submissions),2);
+			const rows=await p.evaluate(()=>fetch("/standings").then(r=>r.json()).then(s=>s.Rows));
+			assert.equal(rows.length,2);
+			for(const row of rows) assert.equal(row.Wins+row.Draws+row.Losses,1);
+		}
 		await p.click("#home");
 		await p.waitForSelector("#room-lines li",{state:"attached"});
 		assert.match(await p.locator("#room-lines li").last().textContent(),/Good luck!/);

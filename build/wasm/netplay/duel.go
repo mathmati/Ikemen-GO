@@ -31,6 +31,17 @@ type record struct {
 
 func (r record) points() int { return 3*r.Wins + r.Draws }
 
+func (p *pair) holdsSeats(now time.Time) bool {
+	if p == nil || p.finished || !now.Before(p.expires) {
+		return false
+	}
+	switch p.duel.state(now) {
+	case "offer", "loading", "play":
+		return true
+	}
+	return false
+}
+
 func (d *duel) state(now time.Time) string {
 	switch {
 	case d.cancelled:
@@ -156,6 +167,13 @@ func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		s.mu.Unlock()
 		http.Error(w, "Unknown request", http.StatusBadRequest)
 		return
+	}
+	// The first report starts a short window for a matching result. A
+	// repeated report must not extend it or keep the tournament waiting.
+	if p.finished || p.duel.cancelled || p.duel.reports[0] != nil || p.duel.reports[1] != nil {
+		if end := now.Add(30 * time.Second); end.Before(p.expires) {
+			p.expires = end
+		}
 	}
 	s.updateCup(now)
 	state := p.duel.state(now)

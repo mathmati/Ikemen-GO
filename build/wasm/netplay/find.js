@@ -165,8 +165,10 @@ window.__ikemenTabs = (() => {
 		if (window.__arcade.end()) return;
 		stop();
 		const log = await window.__ikemenLoader.readMatchReport().catch(() => "");
-		const result = log.match(/"WinSide"\] => (-?\d+)/);
-		const complete = result && !left && (cpu || $("status").textContent.startsWith("Match finished"));
+		const result = log.match(/"WinSide"\] => (-1|0|1)(?!\d)/);
+		// StatsMatch can contain a default win side before a round finishes.
+		const played = /"LastRound"\] => [1-9]\d*/.test(log);
+		const complete = result && played && !left && (cpu || $("status").textContent.startsWith("Match finished"));
 		const winner = complete ? Number(result[1]) : -1;
 		$("heading").textContent = !complete ? "Match ended" : winner < 0 ? "Draw" :
 			side === "P" + (winner + 1) ? "You win" : cpu ? "CPU wins" : "You lose";

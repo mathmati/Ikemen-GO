@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -124,4 +125,72 @@ func TestRelayHintIsPrivateToOneMatch(t *testing.T) {
 	check(1, offer, http.StatusNotFound, "")
 	check(2, offer, http.StatusNotFound, "")
 	check(2, "/offer/get?lobby_id=two-game&player_id=1", http.StatusOK, "")
+}
+
+func TestSearchAfterLoadCancellation(t *testing.T) {
+	s, players := testRoom(2)
+	now := time.Now()
+	p := newPair("game", now)
+	p.members = [2]*viewer{players[0], players[1]}
+	s.rooms["first"] = p
+	for i, v := range players {
+		v.reserved = "first"
+		p.duel.respond(now, i, "accept")
+	}
+	s.duelState(httptest.NewRecorder(), httptest.NewRequest("POST", "/duel?room=first&action=left", nil), players[1])
+	for _, v := range players {
+		if s.busy(v, now) {
+			t.Fatal("cancelled pair still holds a seat")
+		}
+		checkSearch(t, s, v)
+	}
+}
+
+func checkSearch(t *testing.T, s *playtest, v *viewer) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	s.queue.timeout = 2 * time.Millisecond
+	w := httptest.NewRecorder()
+	s.find(w, httptest.NewRequestWithContext(ctx, "POST", "/find?game="+v.game, nil), v)
+	if w.Code != http.StatusOK {
+		t.Fatalf("search rejected with %d", w.Code)
+	}
+}
+
+func TestSearchCapacityCountsOnlyCurrentGames(t *testing.T) {
+	s, players := testRoom(2)
+	for i := range 32 {
+		p := newPair("game", time.Now())
+		p.duel.started, p.duel.counted = true, true
+		s.rooms[label(i)] = p
+	}
+	checkSearch(t, s, players[1])
+}
+
+func TestMissingReportReleasesFixture(t *testing.T) {
+	s, players, act := cupSetup(t, 2, "knockout")
+	act(1, "ready", 0)
+	act(2, "ready", 0)
+	key := s.cup.live
+	p := s.rooms[key]
+	p.duel.started = true
+	p.expires = time.Now().Add(15 * time.Minute)
+	send := func(v *viewer) {
+		body := strings.NewReader(`{"Winner":0,"Digest":"` + strings.Repeat("a", 64) + `"}`)
+		s.duelState(httptest.NewRecorder(), httptest.NewRequest("POST", "/duel?room="+key+"&action=result", body), v)
+	}
+	send(players[0])
+	send(players[0])
+	if s.cup.Phase != "playing" || p.duel.counted {
+		t.Fatal("one client advanced the fixture")
+	}
+	s.updateCup(time.Now().Add(31 * time.Second))
+	if s.cup.Phase != "hold" || !p.finished {
+		t.Fatal("an unconfirmed game kept both seats")
+	}
+	send(players[1])
+	if len(s.cup.Results) != 0 || players[0].stats.points() != 0 {
+		t.Fatal("late report scored after cancellation")
+	}
 }

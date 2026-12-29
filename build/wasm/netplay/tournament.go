@@ -139,11 +139,8 @@ func (s *playtest) updateCup(now time.Time) {
 		t.advance(winner, false)
 		return
 	}
-	if p != nil && now.Before(p.expires) && !p.finished {
-		switch p.duel.state(now) {
-		case "offer", "loading", "play":
-			return
-		}
+	if p.holdsSeats(now) {
+		return
 	}
 	if p != nil {
 		p.feed.stop()
@@ -154,8 +151,7 @@ func (s *playtest) updateCup(now time.Time) {
 }
 
 func (s *playtest) busy(v *viewer, now time.Time) bool {
-	p := s.rooms[v.reserved]
-	return v.searching || isActive(p, now) || (p != nil && !p.finished && !p.duel.started && p.duel.state(now) != "cancelled")
+	return v.searching || s.rooms[v.reserved].holdsSeats(now)
 }
 
 func (s *playtest) tournamentAction(v *viewer, a action, now time.Time) error {

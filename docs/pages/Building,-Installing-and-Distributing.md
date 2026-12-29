@@ -36,6 +36,8 @@ In the separate Fight Rooms build, both players select **Fight**. The loading sc
 
 To share a match, both players must enable **Allow spectators** before pairing. Other room members can select **Watch** once the fight starts. They see a silent video of the game. The room host carries that video and room chat.
 
+After cancelling a load, both players can search again. The host checks both reports before awarding points. If the two reports disagree or only one arrives, the organiser can retry the fixture. A round robin rotates players between sides. For an odd number of entries, each player gets one bye and plays equally often on both sides.
+
 ## <a name="installing_chars">Installing characters and stages</a>
 
 Extract downloaded characters into the `chars` directory and stages into the `stages` directory. Character and stages also have to be added into the `select.def` file (by default located in `data/select.def`, but the path can be changed by custom motifs, read below for more information).
