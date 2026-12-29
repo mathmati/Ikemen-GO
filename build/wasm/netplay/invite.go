@@ -39,11 +39,14 @@ type playtest struct {
 }
 
 type viewer struct {
+	stats     record
+	reserved  string
 	searching bool
 	last      time.Time
 }
 
 type pair struct {
+	duel    duel
 	game    string
 	signal  http.Handler
 	members [2]*viewer
@@ -83,7 +86,7 @@ func (s *playtest) enter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := rand.Text()
-	s.sessions[id] = &viewer{}
+	s.sessions[id] = &viewer{stats: record{Player: len(s.sessions) + 1}}
 	http.SetCookie(w, &http.Cookie{Name: s.cookieName(), Value: id, Path: "/", Secure: strings.HasPrefix(s.origin, "https://"), HttpOnly: true, SameSite: http.SameSiteStrictMode, Expires: s.until})
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -101,6 +104,11 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 			delete(s.rooms, id)
 		}
 	}
+	if old := s.rooms[v.reserved]; old != nil && !old.duel.started && old.duel.state(now) != "cancelled" {
+		s.mu.Unlock()
+		http.Error(w, "Answer your existing challenge first", http.StatusConflict)
+		return
+	}
 	if v.searching || len(s.rooms) >= 32 || now.Sub(v.last) < 300*time.Millisecond {
 		s.mu.Unlock()
 		http.Error(w, "Try again shortly", http.StatusTooManyRequests)
@@ -116,8 +124,10 @@ func (s *playtest) find(w http.ResponseWriter, r *http.Request, v *viewer) {
 		room := s.rooms[result.Room]
 		if room == nil {
 			room = &pair{game: strings.SplitN(key, "/", 2)[1], signal: signaling.NewServer().Handler(), stream: newBridge(), expires: time.Now().Add(2 * time.Minute)}
+			room.duel.deadline = time.Now().Add(18 * time.Second)
 			s.rooms[result.Room] = room
 		}
+		v.reserved = result.Room
 		if result.Host {
 			room.members[0] = v
 		} else {
@@ -147,7 +157,7 @@ func (s *playtest) room(w http.ResponseWriter, r *http.Request, v *viewer) {
 	name, hash, _ := strings.Cut(id, "-")
 	s.mu.Lock()
 	p := s.rooms[name]
-	if p == nil || time.Now().After(p.expires) || (r.URL.Path != "/bridge" && hash != p.game) {
+	if p == nil || !p.duel.started || time.Now().After(p.expires) || (r.URL.Path != "/bridge" && hash != p.game) {
 		s.mu.Unlock()
 		http.NotFound(w, r)
 		return
@@ -251,13 +261,21 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Open the original invitation.", http.StatusForbidden)
 		return
 	}
+	if r.Method == "POST" && path == "/duel" {
+		s.duelState(w, r, v)
+		return
+	}
+	if r.Method == "GET" && path == "/standings" {
+		s.standings(w, v)
+		return
+	}
 	if r.Method == "POST" && path == "/find" {
 		s.find(w, r, v)
 		return
 	}
 	if r.Method == "GET" || r.Method == "HEAD" {
 		switch path {
-		case "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
+		case "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
 			if path == "/content.zip" || path == "/ikemen.wasm" {
 				h.Set("Cache-Control", "private, max-age=3600, no-transform")
 			}

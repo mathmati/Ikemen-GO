@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Find opponent · Ikemen GO</title>
+<title>Open challenge · Ikemen GO</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="tabs.css">
 <link rel="stylesheet" href="find.css">
@@ -17,7 +17,7 @@
 <main>
 <p class="tag" id="tag">Private match &nbsp; / &nbsp; Two players</p>
 <h1 id="heading">Find a <i>fight</i></h1>
-<p class="intro" id="intro">Both players open the same invite and choose Find opponent. After 45 seconds without a match, a beginner CPU steps in.</p>
+<p class="intro" id="intro">Join a waiting player or host automatically. Practise against the CPU while you wait for a challenger.</p>
 <div class="players">
 <section><h2><span>P1</span> Kung Fu Man <small id="p1">You</small></h2></section>
 <b aria-hidden="true">VS</b>
@@ -27,11 +27,17 @@
 <p id="status" role="status">Loading game… Keep this page open.</p>
 <pre id="error" role="alert"></pre>
 <div class="actions">
-<button id="find" class="action" type="button" hidden>Find opponent <span>→</span></button>
-<button id="cancel" type="button" hidden>Cancel search</button>
+<button id="find" class="action" type="button" hidden>Fight <span>→</span></button>
+<button id="wait" type="button" hidden>Wait</button>
+<button id="cancel" type="button" hidden>Cancel</button>
 <button id="cpu" type="button" hidden>Play CPU</button>
 <a href="./find.html" id="home" class="action" hidden>Back to lobby</a>
 </div>
+<details id="scoreboard">
+<summary>Session standings <span id="record">0W  0L  0D</span></summary>
+<table><thead><tr><th>#</th><th>Player</th><th>W</th><th>L</th><th>D</th><th>Streak</th><th>Pts</th></tr></thead><tbody id="scores"></tbody></table>
+<p id="score-note">Player matches only. Win 3 points, draw 1. Scores expire with this invitation.</p>
+</details>
 <p id="fine">Stage 0 &nbsp; · &nbsp; One 45-second round &nbsp; · &nbsp; Level 1 CPU</p>
 <p id="keys">Move with the arrows. Attack with Z X C or A S D. Touch controls appear in the fight.</p>
 <p class="notice">Keep the game visible. Share only with a friend. Direct play can reveal your IP address to the other player. If blocked, game and chat use a private relay.</p>
@@ -39,6 +45,15 @@
 <footer id="credit"><a href="LICENCE.txt" target="_blank" rel="noopener">Licences</a> · <a href="NOTICES.txt" target="_blank" rel="noopener">Credits</a></footer>
 </div>
 <div class="hud" hidden><b id="side"></b><output id="stats"></output></div>
+<button id="standby" type="button" title="Stop accepting opponents" hidden>Hosting · Stop</button>
+<div id="challenger" role="dialog" aria-modal="true" aria-labelledby="alert-title" hidden>
+<div class="announcement">
+<b>PLAYER 2 &nbsp; / &nbsp; <span id="seconds">15s</span></b>
+<h2 id="alert-title">A new challenger!</h2>
+<p>Leave practice and start a fresh round at full health?</p>
+<div class="actions"><button class="action" id="accept">Fight now</button><button id="decline">Keep practising</button></div>
+</div>
+</div>
 <button id="chat" hidden aria-expanded="false" aria-controls="messages">Chat</button>
 <aside id="messages" aria-label="Match chat" hidden>
 <div class="bar"><strong>Match chat</strong><button id="mute" aria-pressed="false">Mute</button><button id="close" aria-label="Close chat">×</button></div>
@@ -50,6 +65,7 @@
 <script src="wasm_exec.js"></script>
 <script src="fs-shim.js"></script>
 <script src="bridge.js"></script>
+<script src="challenge.js"></script>
 <script src="find.js"></script>
 <script src="loader.js"></script>
 <script src="main.js"></script>

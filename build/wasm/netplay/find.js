@@ -12,12 +12,13 @@ window.__ikemenTabs = (() => {
 	document.addEventListener("pointerdown", keepAwake, {once:true});
 	let cpu = false, left = false;
 	let side = "P1";
-	let search, channel;
+	let channel;
 	function controls(...ids) {
-		for (const id of ["find", "cpu", "cancel", "home"]) $(id).hidden = !ids.includes(id);
+		for (const id of ["find", "cpu", "cancel", "home", "wait"]) $(id).hidden = !ids.includes(id);
 	}
 	function lobby() {
 		controls("find", "cpu");
+		$("cpu").textContent = "Play CPU";
 		$("p2").textContent = "Open";
 		$("status").textContent = "Ready to play";
 		$("progress-track").hidden = true;
@@ -27,49 +28,7 @@ window.__ikemenTabs = (() => {
 		if (!response.ok) throw Error("Couldn’t confirm the game version. Reload to try again.");
 		const build = (await response.text()).trim();
 		const key = encodeURIComponent(build + "/" + content);
-		lobby();
-		const choice = await new Promise(resolve => {
-			$("cpu").onclick = () => {
-				search?.abort();
-				resolve({cpu: true});
-			};
-			$("cancel").onclick = () => {
-				search?.abort();
-				lobby();
-			};
-			window.addEventListener("pagehide", () => search?.abort(), {once:true});
-			$("find").onclick = async () => {
-				controls("cancel", "cpu");
-				$("p2").textContent = "Searching";
-				$("progress-track").hidden = false;
-				const controller = new AbortController();
-				search = controller;
-				const start = performance.now();
-				function count() {
-					const left = Math.max(0, 45000 - performance.now() + start);
-					$("progress-bar").style.width = (left / 450) + "%";
-					$("status").textContent = "Looking for a player… CPU in " + Math.ceil(left / 1000) + "s";
-				}
-				count();
-				const clock = setInterval(count, 250);
-				const timeout = setTimeout(() => controller.abort("timeout"), 56000);
-				try {
-					const response = await fetch("/find?game=" + key, {method:"POST", signal:controller.signal});
-					if (!response.ok) throw Error();
-					const ticket = await response.json();
-					if (!ticket.cpu && !ticket.room) throw Error();
-					if (!controller.signal.aborted) resolve(ticket);
-				} catch {
-					if (!controller.signal.aborted || controller.signal.reason === "timeout") {
-						lobby();
-						$("status").textContent = "Search unavailable. Try again or play the CPU.";
-					}
-				} finally {
-					clearInterval(clock);
-					clearTimeout(timeout);
-				}
-			};
-		});
+		const choice = await window.__arcade.choose(key, controls, lobby);
 		controls();
 		$("progress-track").hidden = true;
 		cpu = !!choice.cpu;
@@ -196,6 +155,7 @@ window.__ikemenTabs = (() => {
 		controls("home");
 	}
 	async function summary() {
+		if (window.__arcade.end()) return;
 		stop();
 		const log = await window.__ikemenLoader.readMatchReport().catch(() => "");
 		const result = log.match(/"WinSide"\] => (-?\d+)/);
@@ -204,9 +164,10 @@ window.__ikemenTabs = (() => {
 		$("heading").textContent = !complete ? "Match ended" : winner < 0 ? "Draw" :
 			side === "P" + (winner + 1) ? "You win" : cpu ? "CPU wins" : "You lose";
 		$("tag").textContent = cpu ? "Beginner CPU" : "Player match";
-		$("intro").textContent = "For another round, both players return to the lobby and choose Find opponent.";
+		$("intro").textContent = "For another round, both players return to the lobby and choose Fight.";
 		if (cpu) $("status").textContent = complete ? "CPU match finished" : "CPU match stopped";
+		else if (complete) await window.__arcade.score(log,winner);
 	}
-	return {ready, chat, playing, summary, failed:stop, connected() {},
+	return {ready, chat, playing, summary, failed() { window.__arcade.end();stop(); }, connected() {},
 		rewound(n) { $("stats").textContent = n + (n === 1 ? " rollback" : " rollbacks"); }};
 })();

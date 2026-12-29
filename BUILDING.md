@@ -430,8 +430,8 @@ Build the extra host from the GGPO module so it uses the same dependencies.
 netplay="$PWD/build/wasm/netplay"
 out="$PWD/bin/Ikemen_GO-WebRTC"
 go -C "$GGPO_WEBRTC_DIR" build -mod=readonly -trimpath -o "$out/invite" \
-  "$netplay/invite.go" "$netplay/bridge.go" "$netplay/queue.go"
-cp "$netplay"/{enter.html,enter.js,bridge.js} "$out/"
+  "$netplay/invite.go" "$netplay/bridge.go" "$netplay/queue.go" "$netplay/duel.go"
+cp "$netplay"/{enter.html,enter.js,bridge.js,challenge.js} "$out/"
 gzip -c "$out/ikemen.wasm" > "$out/ikemen.wasm.gz"
 cd "$out"
 ./invite -preview
@@ -440,8 +440,13 @@ cd "$out"
 Include the appropriate game and dependency credits in NOTICES.txt before
 sharing any build. Preview mode binds to a random loopback port. The second
 line is a private invitation. Share it only with the intended opponent.
-Both players choose **Find opponent**. A level 1 CPU joins after 45 seconds
-without a match. Chat and game traffic use a direct WebRTC connection if
+Both players choose **Fight**. The first waiting player becomes the host.
+Choose **Wait** to stay in the queue or **Practise vs CPU** for a warm-up.
+Practice starts automatically after 45 seconds unless you select **Wait**.
+During practice, **Fight now** accepts a new challenger and starts a fresh
+match at full health. **Keep practising** closes the open challenge.
+Session standings count only human matches with matching reports.
+Wins earn three points, draws earn one. Scores expire with the session. Chat and game traffic use a direct WebRTC connection if
 both players can connect, or a paired WebSocket through the host otherwise.
 Direct play can reveal IP addresses to the other player. The relay can see
 traffic and may add latency. This experiment is intended for trusted players.

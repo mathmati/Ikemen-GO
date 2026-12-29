@@ -1,0 +1,178 @@
+//go:build ignore
+
+package main
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"sort"
+	"time"
+)
+
+// The waiting player owns the challenge. One reservation covers practice,
+// the response prompt and the handoff to a fresh GGPO session.
+type duel struct {
+	deadline                              time.Time
+	accepted, ready                       [2]bool
+	cancelled, started, counted, mismatch bool
+	reports                               [2]*report
+}
+
+type report struct {
+	Winner int
+	Digest string
+}
+
+type record struct {
+	Player                      int
+	Wins, Draws, Losses, Streak int
+}
+
+func (r record) points() int { return 3*r.Wins + r.Draws }
+
+func (d *duel) state(now time.Time) string {
+	switch {
+	case d.cancelled:
+		return "cancelled"
+	case d.mismatch:
+		return "mismatch"
+	case d.counted:
+		return "counted"
+	case d.started:
+		return "play"
+	case !now.Before(d.deadline):
+		d.cancelled = true
+		return "cancelled"
+	case d.accepted[0] && d.accepted[1]:
+		return "loading"
+	default:
+		return "offer"
+	}
+}
+
+func (d *duel) respond(now time.Time, i int, action string) {
+	if d.state(now) == "cancelled" || d.started {
+		return
+	}
+	switch action {
+	case "decline":
+		d.cancelled = true
+	case "ready", "accept":
+		if !d.accepted[i] {
+			d.accepted[i] = true
+			if d.accepted[1-i] {
+				d.deadline = now.Add(65 * time.Second)
+			}
+		}
+		if action == "ready" {
+			d.ready[i] = true
+		}
+		d.started = d.ready[0] && d.ready[1]
+	}
+}
+
+// Scores are per invitation and recreational. Clients can only report a
+// finished human round once. A disagreement awards neither player a point.
+func (p *pair) submit(side int, r report) {
+	d := &p.duel
+	if !d.started || d.counted || d.mismatch || d.reports[side] != nil {
+		return
+	}
+	d.reports[side] = &r
+	other := d.reports[1-side]
+	if other == nil {
+		return
+	}
+	if *other != r {
+		d.mismatch = true
+		return
+	}
+	d.counted = true
+	for i, player := range p.members {
+		stats := &player.stats
+		switch {
+		case r.Winner < 0:
+			stats.Draws++
+			stats.Streak = 0
+		case r.Winner == i:
+			stats.Wins++
+			stats.Streak++
+		default:
+			stats.Losses++
+			stats.Streak = 0
+		}
+	}
+}
+
+func (s *playtest) duelState(w http.ResponseWriter, r *http.Request, v *viewer) {
+	action := r.URL.Query().Get("action")
+	var result report
+	if action == "result" {
+		result.Winner = -2
+		err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512)).Decode(&result)
+		_, invalid := hex.DecodeString(result.Digest)
+		if err != nil || invalid != nil || len(result.Digest) != 64 || result.Winner < -1 || result.Winner > 1 {
+			http.Error(w, "Invalid result", http.StatusBadRequest)
+			return
+		}
+	}
+	now := time.Now()
+	s.mu.Lock()
+	p := s.rooms[r.URL.Query().Get("room")]
+	if p == nil || !now.Before(p.expires) || (p.members[0] != v && p.members[1] != v) {
+		s.mu.Unlock()
+		http.Error(w, "The challenge expired", http.StatusGone)
+		return
+	}
+	side := 0
+	if p.members[1] == v {
+		side = 1
+	}
+	switch action {
+	case "result":
+		p.submit(side, result)
+	case "check":
+	case "ready", "decline", "accept":
+		started := p.duel.started
+		p.duel.respond(now, side, action)
+		if !started && p.duel.started {
+			p.expires = now.Add(10 * time.Minute)
+		}
+	default:
+		s.mu.Unlock()
+		http.Error(w, "Unknown request", http.StatusBadRequest)
+		return
+	}
+	state := p.duel.state(now)
+	s.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(struct {
+		State string
+		Host  bool
+	}{state, side == 0})
+}
+
+func (s *playtest) standings(w http.ResponseWriter, v *viewer) {
+	s.mu.Lock()
+	var rows []record
+	for _, user := range s.sessions {
+		r := user.stats
+		if user == v || r.Wins+r.Draws+r.Losses > 0 {
+			rows = append(rows, r)
+		}
+	}
+	me := v.stats.Player
+	s.mu.Unlock()
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].points() != rows[j].points() {
+			return rows[i].points() > rows[j].points()
+		}
+		return rows[i].Player < rows[j].Player
+	})
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(struct {
+		Me   int
+		Rows []record
+	}{me, rows})
+}
