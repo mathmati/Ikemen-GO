@@ -472,8 +472,10 @@ room.css  room.js  tabs.css  touch.js  tournament.js  version.txt  wasm_exec.js 
 Use `Studio.cmd` beside `Host.cmd`, or run `./invite -interactive -studio`,
 to preview a tournament on one PC. Use one profile per player. Open
 the **local broadcast view** in a clean window or an OBS Browser Source
-at 1280 × 720. Only use the printed localhost URL for capture. The
-launcher, organiser and player windows contain private links.
+at 1280 × 720. Clear **Custom CSS** in OBS. The viewer supplies its own
+styles and blocks injected styles. Use only the printed localhost URL
+for capture. The launcher, organiser and player windows contain private
+links.
 
 The separate view displays tournament positions under aliases, the
 schedule, confirmed scores and connection status. Anyone on this PC

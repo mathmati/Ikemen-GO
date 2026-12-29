@@ -38,7 +38,7 @@ Internet rooms use a temporary address. The Windows host checks that the page op
 
 In the separate Fight Rooms build, both players select **Fight**. The loading screen shows the fighters, stage, connection status and elapsed time. If the connection stalls, choose **Return to lobby** and try again. A relay can carry the match if a direct connection fails. Keep both games visible, as a browser or phone can suspend a background tab.
 
-For a local tournament preview, start `Studio.cmd` and open the separate localhost view in a browser window or OBS Browser Source at 1280 × 720. It displays aliases and scores. Only capture that view. Keep invitation links, the launcher and chat off screen. Both players must allow spectators for silent gameplay video.
+For a local tournament preview, start `Studio.cmd` and open the separate localhost view in a browser window or OBS Browser Source at 1280 × 720. Clear **Custom CSS** in OBS. The view displays aliases and scores. Only capture that view. Keep invitation links, the launcher and chat off screen. Both players must allow spectators for silent gameplay video.
 
 After a confirmed quick match, both players can choose **Rematch** within 20 seconds for another game with the same fighters and rules. Choose **Cancel rematch** or **Back to lobby** to end the offer. Tournament games follow the schedule.
 
