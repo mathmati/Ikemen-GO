@@ -475,3 +475,36 @@ For a manual internet test, omit both flags and pass the exact assigned
 HTTPS Quick Tunnel origin on standard input after connecting the tunnel to
 the printed loopback address. Keep the first window open. Never expose
 the development server or its game picker.
+
+### Change a Quick Match fighter
+
+The host supplies the roster. Guests open the same invitation and get the
+host's game. The supplied match starts from fixed player and stage arguments,
+so adding a character to `data/select.def` alone does not change the fight.
+There is no character selection screen in this experiment.
+
+To try a different second player in the Windows kit, stop the host and
+work in a separate copy of the extracted folder.
+
+1. Use a trusted character you have permission to share. In `game/content.zip`,
+   add the complete character folder at `chars/guest/` with `guest.def` and
+   all the files it references. Keep `chars/`, `data/` and the other game
+   directories at the root of the archive. Use an ordinary ZIP with stored
+   or deflated entries. Keep the path and filename case consistent.
+2. Open `game/main.js` in a text editor. In the match arguments change
+   `"-p2", "kfm"` to `"-p2", "guest"`. Change the Player 2 label in
+   `game/find.html` to match. For a source build, edit
+   `build/wasm/netplay/lobby.js` and `find.html` before running
+   `prepare.py`. Rebuilding overwrites changes to generated files.
+3. Start `Host.cmd` again and give both players the new full invitation.
+   Try the matchup locally before sharing. The host serves the updated
+   files. The game checks the build and game content before pairing.
+
+I tested this with an extra copy of the bundled Kung Fu Man 720 variant
+in a separate character folder. Both Chrome players completed a round
+with identical results. Other characters may need changes for compatibility.
+Stage selection also uses a fixed argument, `"-s", "stages/stage0.def"`.
+
+For ordinary offline play, use **Load game…** to import a trusted character
+or game ZIP. Press **Shift+F8** on desktop or hide the touch controls on a
+phone to show the picker. A local import does not change the hosted match.

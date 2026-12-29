@@ -1,8 +1,33 @@
 # Ikemen GO in the browser
 
-[**Play Quick VS in two tabs**](https://mathmati.github.io/Ikemen-GO/quick-vs/) · [Play the main demo](https://mathmati.github.io/Ikemen-GO/) · [Try the stock game](https://mathmati.github.io/Ikemen-GO/test/a68a829/) · [Review the WebAssembly port](https://github.com/ikemen-engine/Ikemen-GO/pull/4310)
+[**Host a Quick Match**](#host-a-quick-match) · [Play Quick VS in two tabs](https://mathmati.github.io/Ikemen-GO/quick-vs/) · [Play the main demo](https://mathmati.github.io/Ikemen-GO/) · [Try the stock game](https://mathmati.github.io/Ikemen-GO/test/a68a829/) · [Review the WebAssembly port](https://github.com/ikemen-engine/Ikemen-GO/pull/4310)
 
-This is my browser development branch. [PR #4310](https://github.com/ikemen-engine/Ikemen-GO/pull/4310) covers the offline port. I’m testing local WebRTC matches here as a separate follow-up.
+This is my browser development branch. [PR #4310](https://github.com/ikemen-engine/Ikemen-GO/pull/4310) covers the offline WebAssembly port. The netplay tests here build on [ValorZard’s WebRTC work for GGPO](https://github.com/ikemen-engine/ggpo/pull/4) and are separate from that PR.
+
+## Host a Quick Match
+
+[**Download the Windows x64 host kit**](https://github.com/mathmati/Ikemen-GO/releases/download/quick-match-v0.1.0-test.1/Ikemen-GO-Quick-Match-Windows.zip) · [Test release, checksum and setup](https://github.com/mathmati/Ikemen-GO/releases/tag/quick-match-v0.1.0-test.1) · [Build from source](BUILDING.md#temporary-invite-experiment)
+
+I played a match between my Android phone and PC. You can host your own session using the Windows kit. Your opponent just needs a browser.
+
+1. Extract the ZIP and open **Host.cmd**. The test build is unsigned. Choose **1** for two separate browser profiles on one PC. To play from a phone or another computer, install [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) on the host and choose **2**.
+2. Open the full invitation on both devices. Share it privately using **Copy invite**. Each host has its own queue.
+3. Choose **Fight** on both devices. The first player can **Wait** or **Practise vs CPU**. When a challenger arrives during practice, choose **Fight now** for a fresh round. The separate **Play CPU** button starts a solo match.
+4. Keep both games visible. Use the touch controls or the arrow keys and Z X C / A S D. For another round, both players return to the lobby and choose **Fight**. Press Enter in the host window to stop the session.
+
+<p>
+  <img src="showcase/quick-match.png" width="30%" alt="Quick Match lobby with Fight and Play CPU">
+  <img src="showcase/challenger.png" width="30%" alt="A challenger arrives during CPU practice">
+  <img src="showcase/direct-play.png" width="30%" alt="A direct match with touch controls in Chrome">
+</p>
+
+This test uses Kung Fu Man on both sides, Stage 0 and one 45-second round. The host serves the same game to both players. Quick Match has no character select screen. Hosts can [change the fixed matchup](BUILDING.md#change-a-quick-match-fighter) in a separate copy of the kit. The [offline browser build](https://mathmati.github.io/Ikemen-GO/test/a68a829/) supports **Load game…** for your own content.
+
+**Share only with a trusted opponent.** Anyone with the full link can join. The host needs to stay awake. Internet mode uses a temporary Cloudflare Quick Tunnel for up to two hours. Direct play can reveal players’ IP addresses to each other. If WebRTC cannot connect, the host relays the game and chat through Cloudflare and can see that traffic.
+
+In local Chrome tests, direct and relay matches each finished with all 3,253 recorded checksums matching. If you try this on different networks, I’d like to know which devices and browsers you used, whether you saw **Direct** or **Relay**, and whether the results agreed. Please keep invitations, network addresses and private chat out of screenshots.
+
+## Offline browser demos
 
 The main demo starts on Beginner and has seven fighter slots. The stock game uses the official screenpack and default difficulty. Both support touch, keyboard and gamepad controls.
 
