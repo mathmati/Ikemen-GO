@@ -72,11 +72,45 @@ window.roomUI = (() => {
 		for(const id of ["nickname","fighter","share","set-rules"]) $(id).disabled=value;
 	}
 
+	// Remain visible across the handoff from the launcher to Go. GGPO's
+	// running event, not the first successful connection, clears the card.
+	let progress, clock;
+	function finishLoading() {
+		progress?.disconnect();
+		progress=null;
+		clearInterval(clock);
+		$("match-load").hidden=true;
+		$("overlay").inert=false;
+	}
+	function beginLoading(picks) {
+		const start=performance.now();
+		const update=()=>{
+			if($("error").textContent) return finishLoading();
+			const phase=$("status").textContent;
+			if($("load-phase").textContent!==phase) $("load-phase").textContent=phase;
+			const seconds=Math.floor((performance.now()-start)/1000);
+			$("load-time").textContent=seconds+"s";
+			if(seconds>=12) $("load-hint").textContent="Still waiting. Check that both games are on screen, or return to the lobby to try again.";
+		};
+		$("load-one").textContent=option(catalog.Fighters,picks.P1);
+		$("load-two").textContent=option(catalog.Fighters,picks.P2);
+		$("load-stage").textContent=option(catalog.Stages,picks.Stage)+" · First to "+picks.Wins;
+		$("load-hint").textContent="Keep the game visible on both devices.";
+		$("match-load").hidden=false;
+		$("overlay").inert=true;
+		$("match-load").focus({preventScroll:true});
+		progress=new MutationObserver(update);
+		for(const node of [$("status"),$("error")]) progress.observe(node,{childList:true,subtree:true,characterData:true});
+		clock=setInterval(update,1000);
+		update();
+	}
+
 	async function prepare(picks) {
 		const stage=catalog.StageFiles[picks.Stage];
 		const ids=[picks.P1,picks.P2];
 		if (!stage || !ids.every(id=>catalog.Fighters.some(f=>f.ID===id))) throw Error("Unknown match content");
 		$("status").textContent="Loading fighters and stage…";
+		beginLoading(picks);
 		await prefetchLazy("/ikemen", [...ids.map(id=>"chars/"+id+"/"), ...stage], (done,total)=>{
 			if(total) $("status").textContent="Loading fighters and stage… "+Math.floor(100*done/total)+"%";
 		});
@@ -130,5 +164,5 @@ window.roomUI = (() => {
 		document.querySelector(".players").hidden=false;
 		window.dispatchEvent(new CustomEvent("room-match",{detail:choice}));
 	}
-	return {open,match,save,send,prepare,name,lock,practice,note,get state(){return state},get busy(){return busy},get playing(){return playing}};
+	return {open,match,save,send,prepare,finishLoading,name,lock,practice,note,get state(){return state},get busy(){return busy},get playing(){return playing}};
 })();

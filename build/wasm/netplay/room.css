@@ -78,3 +78,18 @@ header>span:last-child{gap:6px}
 #chat-tools summary{font-size:13px}
 #chat-tools select,#chat-tools button{margin:6px 6px 0 0}
 #replies button{margin:0 4px 8px 0;padding:6px 10px}
+
+#match-load{position:fixed;inset:0;z-index:100;display:grid;place-items:safe center;overflow:auto;padding:18px;background:radial-gradient(ellipse at 15% 25%,#55223470,transparent 56%),radial-gradient(ellipse at 90% 75%,#11524b66,transparent 52%),linear-gradient(110deg,#110f20 48%,#0a101e 48%)}
+.match-card{width:min(620px,100%);min-width:0;text-align:center;overflow-wrap:anywhere}
+#load-title{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(8px,3vw,26px);margin:22px 0;font:italic 1000 clamp(18px,5vw,35px)/1.12 Arial,sans-serif;letter-spacing:-.035em}
+#load-title span{min-width:0;text-transform:uppercase;color:var(--p1)}
+#load-title #load-two{color:var(--p2)}
+#load-title i{font-size:.7em}
+.load-track{overflow:hidden;height:4px;background:#30394e;border-radius:4px}
+.load-track:after{display:block;content:"";width:42%;height:100%;background:linear-gradient(90deg,var(--p1),#ffdfb6,var(--p2));animation:match-wait 1.5s ease-in-out infinite alternate}
+@keyframes match-wait{to{transform:translateX(138%)}}
+@media(prefers-reduced-motion:reduce){.load-track:after{animation:none;width:100%}}
+.load-info{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;margin:16px 0}
+#load-time{font:600 15px monospace;color:var(--p2)}
+#load-hint{color:var(--dim);font-size:14px;margin:12px 0}
+#cancel-load{display:inline-block;background:#141f32;border:1px solid #50617a;padding:11px 18px;border-radius:7px;text-decoration:none;font-weight:650}

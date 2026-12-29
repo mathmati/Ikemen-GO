@@ -69,8 +69,11 @@ window.__arcade = (() => {
 		$("standby").hidden = true;
 	}
 	window.addEventListener("pagehide",()=>{
+		const ticket=match || (!transfer && reservation);
+		if (ticket && navigator.sendBeacon("/duel?room="+encodeURIComponent(ticket.room)+"&action=left")) {
+			reservation=null;
+		}
 		stop();
-		if (match) navigator.sendBeacon("/duel?room="+encodeURIComponent(match.room)+"&action=left");
 	},{once:true});
 
 	function prompt(ticket) {
@@ -95,6 +98,7 @@ window.__arcade = (() => {
 	}
 
 	async function join(ticket) {
+		reservation=ticket;
 		$("status").textContent = "Player found. Waiting for both fighters…";
 		let prepared=false;
 		for (let i=0;i<110;i++) {
@@ -132,7 +136,7 @@ window.__arcade = (() => {
 		} catch {}
 		if (saved && saved.key===key) {
 			try { return await join(saved.ticket); }
-			catch { lobby(); notify("That player left. Search again."); }
+			catch { stop(); lobby(); notify("That player left. Search again."); }
 		} else lobby();
 
 		return new Promise(resolve => {

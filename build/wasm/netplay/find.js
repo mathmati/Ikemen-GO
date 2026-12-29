@@ -17,6 +17,7 @@ window.__ikemenTabs = (() => {
 		for (const id of ["find", "cpu", "cancel", "home", "wait"]) $(id).hidden = !ids.includes(id);
 	}
 	function lobby() {
+		window.roomUI.finishLoading();
 		window.roomUI.lock(false);
 		controls("find", "cpu");
 		$("cpu").textContent = "Play CPU";
@@ -144,11 +145,13 @@ window.__ikemenTabs = (() => {
 		};
 	}
 	function playing() {
+		window.roomUI.finishLoading();
 		hud.hidden = false;
 		document.body.classList.add("playing");
 		$("chat").hidden = channel?.readyState !== "open";
 	}
 	function stop() {
+		window.roomUI.finishLoading();
 		window.dispatchEvent(new Event("room-end"));
 		channel?.close();
 		hud.hidden = $("messages").hidden = $("chat").hidden = true;
@@ -172,6 +175,10 @@ window.__ikemenTabs = (() => {
 		else if (complete) await window.__arcade.score(log,winner);
 		else window.__arcade.left();
 	}
-	return {ready, chat, playing, summary, failed() { window.__arcade.left();window.__arcade.end();stop(); }, connected() {},
+	function connected() {
+		const path=document.body.dataset.transport === "relay" ? "Relay" : "Direct";
+		$("status").textContent=path+" · Synchronising match…";
+	}
+	return {ready, chat, connected, playing, summary, failed() { window.__arcade.left();window.__arcade.end();stop(); },
 		rewound(n) { $("stats").textContent = n + (n === 1 ? " rollback" : " rollbacks"); }};
 })();

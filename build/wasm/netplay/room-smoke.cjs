@@ -110,17 +110,21 @@ async function run() {
 	await owner.click("#start");
 	await owner.click("#ready");
 	await guest.tap("#ready");
-	if (timing) {
-		await guest.waitForSelector("#leave");
-		await checkBackground(guest);
-	}
+	await Promise.all([owner,guest].map(async p=>{
+		await p.waitForSelector("#match-load");
+		assert((await p.textContent("#load-one")).length>0);
+		assert((await p.textContent("#load-phase")).length>0);
+		assert(await p.isVisible("#cancel-load"));
+		await p.waitForSelector("#leave");
+		assert(await p.isHidden("#match-load"));
+	}));
+	if (timing) await checkBackground(guest);
 	await watcher.click("#streams button");
 	await watcher.waitForFunction(()=>document.querySelector("#picture").naturalWidth===480);
 	await watcher.click("#room-chat > summary");
 	await watcher.fill("#room-text","Good luck!");
 	await watcher.click("#send-room");
 	await watcher.waitForSelector("#room-lines li");
-	await owner.waitForSelector("#leave");
 	if (relay) assert.equal(await owner.getAttribute("body","data-transport"),"relay");
 
 	await owner.keyboard.down("ArrowRight");

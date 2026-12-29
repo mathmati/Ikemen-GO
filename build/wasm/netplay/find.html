@@ -104,6 +104,16 @@
 </main>
 <footer id="credit"><a href="LICENCE.txt" target="_blank" rel="noopener">Licences</a> · <a href="NOTICES.txt" target="_blank" rel="noopener">Credits</a></footer>
 </div>
+<div id="match-load" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="load-title" hidden>
+<div class="match-card">
+<p class="tag" id="load-stage"></p>
+<h2 id="load-title"><span id="load-one"></span><i>VS</i><span id="load-two"></span></h2>
+<div class="load-track" aria-hidden="true"></div>
+<div class="load-info"><strong id="load-phase" role="status"></strong><span id="load-time"></span></div>
+<p id="load-hint">Keep the game visible on both devices.</p>
+<a href="./find.html" id="cancel-load">Return to lobby</a>
+</div>
+</div>
 <div class="hud" hidden><b id="side"></b><output id="stats"></output></div>
 <button id="standby" type="button" title="Stop accepting opponents" hidden>Hosting · Stop</button>
 <div id="challenger" role="dialog" aria-modal="true" aria-labelledby="alert-title" hidden>
