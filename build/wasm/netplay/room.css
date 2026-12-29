@@ -60,3 +60,19 @@ dialog::backdrop{background:#040912dc}
 #spectator{margin:14px auto;max-width:640px;padding:12px;overflow-wrap:anywhere;border-top-color:var(--p2)}
 #watch-status{color:var(--p2)}
 #picture{display:block;aspect-ratio:4/3;width:min(100%,80vh);height:auto;background:#000;margin:8px auto;object-fit:contain}
+
+#room-chat{max-width:640px;padding:10px 12px;margin:12px auto;border:1px solid #364764;background:#0b1427c9;border-radius:8px;text-align:left}
+#room-chat summary{color:var(--p2);font-size:14px;font-weight:650}
+#unread{float:right;color:var(--p1)}
+#room-lines{padding:0;list-style:none;margin:8px 0 12px;overflow:auto;max-height:170px;overscroll-behavior:contain;font-size:15px}
+#room-lines:empty:after{content:"No messages yet.";color:var(--dim)}
+#room-lines li{overflow-wrap:anywhere;margin:3px 0}
+#room-lines b{margin-right:6px;color:var(--p2)}
+#say{display:flex;gap:8px}
+#room-text,#chat-player{border:1px solid #42536c;background:#111b2e;color:var(--ink);border-radius:7px;padding:8px;min-width:0;max-width:100%;font:16px system-ui}
+#room-text{flex:1}
+#room-chat small:not(:empty){display:block;margin-top:6px;color:var(--dim)}
+#room-chat #room-status{color:var(--p1)}
+#chat-tools{margin-top:8px}
+#chat-tools summary{font-size:13px}
+#chat-tools select,#chat-tools button{margin:6px 6px 0 0}

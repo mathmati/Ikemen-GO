@@ -25,12 +25,14 @@ type lineup struct {
 }
 
 type member struct {
+	Muted                      bool
 	ID                         int
 	Name, Fighter              string
 	Online, Organizer, Playing bool
 }
 
 type roomView struct {
+	Messages   []message
 	Live       []broadcast
 	Share      bool
 	Tournament *tournament
@@ -42,6 +44,7 @@ type roomView struct {
 }
 
 type action struct {
+	Text                        string
 	Mode                        string
 	Turn, Target                int
 	Share                       bool
@@ -70,7 +73,7 @@ func isActive(p *pair, now time.Time) bool {
 }
 
 func (s *playtest) describe(v *viewer, now time.Time) member {
-	return member{ID: v.stats.Player, Name: v.name, Fighter: v.fighter,
+	return member{Muted: v.muted, ID: v.stats.Player, Name: v.name, Fighter: v.fighter,
 		Online: now.Sub(v.seen) < 15*time.Second, Organizer: v == s.owner, Playing: isActive(s.rooms[v.reserved], now)}
 }
 
@@ -127,6 +130,8 @@ func (s *playtest) change(v *viewer, a action, now time.Time) error {
 			}
 		}
 		s.rules = r
+	case "say", "mute", "unmute", "clear":
+		return s.chatAction(v, a, now)
 	case "create", "register", "drop", "remove", "start", "ready", "award", "retry", "interrupt", "close":
 		return s.tournamentAction(v, a, now)
 	default:
@@ -160,6 +165,7 @@ func (s *playtest) roomState(w http.ResponseWriter, r *http.Request, v *viewer) 
 		return
 	}
 	out := roomView{Me: v.stats.Player, Host: v == s.owner, Rules: s.rules}
+	out.Messages = s.messages
 	out.Share = v.share
 	out.Live = s.broadcasts(v, now)
 	out.Tournament = s.cup

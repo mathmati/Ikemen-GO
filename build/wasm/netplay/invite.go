@@ -28,23 +28,27 @@ import (
 const lifetime = 2 * time.Hour
 
 type playtest struct {
-	cup      *tournament
-	turn     int
-	owner    *viewer
-	admin    string
-	rules    rules
-	assets   *roster
-	origin   string
-	secret   string
-	until    time.Time
-	build    string
-	queue    *matchQueue
-	mu       sync.Mutex
-	sessions map[string]*viewer
-	rooms    map[string]*pair
+	messages    []message
+	nextMessage int
+	cup         *tournament
+	turn        int
+	owner       *viewer
+	admin       string
+	rules       rules
+	assets      *roster
+	origin      string
+	secret      string
+	until       time.Time
+	build       string
+	queue       *matchQueue
+	mu          sync.Mutex
+	sessions    map[string]*viewer
+	rooms       map[string]*pair
 }
 
 type viewer struct {
+	muted               bool
+	lastMessage         time.Time
 	share               bool
 	name, fighter, game string
 	seen                time.Time
@@ -327,7 +331,7 @@ func (s *playtest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" || r.Method == "HEAD" {
 		switch path {
-		case "/invite-card.js", "/ikemen.svg", "/tournament.js", "/watch.js", "/room.js", "/room.css", "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
+		case "/invite-card.js", "/ikemen.svg", "/tournament.js", "/watch.js", "/chat.js", "/room.js", "/room.css", "/challenge.js", "/find.html", "/find.js", "/find.css", "/tabs.css", "/main.js", "/touch.js", "/loader.js", "/fs-shim.js", "/version.txt", "/wasm_exec.js", "/bridge.js", "/LICENCE.txt", "/NOTICES.txt", "/ikemen.wasm", "/content.zip":
 			if path == "/content.zip" || path == "/ikemen.wasm" {
 				h.Set("Cache-Control", "private, max-age=3600, no-transform")
 			}

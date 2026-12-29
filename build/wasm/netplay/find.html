@@ -63,6 +63,19 @@
 <img id="picture" alt="Live game">
 <button id="stop-watching">Stop watching</button>
 </section>
+<details id="room-chat" hidden>
+<summary>Room chat <span id="unread"></span></summary>
+<ol id="room-lines" role="log" aria-label="Room messages"></ol>
+<form id="say"><input id="room-text" maxlength="160" autocomplete="off" aria-label="Message the room"><button id="send-room">Send</button></form>
+<small id="room-status" role="status"></small>
+<small>Visible to everyone here. The room keeps the last 40 messages until it closes.</small>
+<details id="chat-tools">
+<summary>Chat controls</summary>
+<select id="chat-player" aria-label="Player"></select>
+<button id="ignore"></button><button id="moderate"></button>
+<button id="clear-room">Clear chat</button>
+</details>
+</details>
 <div id="room-people" hidden><p class="tag" id="count"></p><ul id="people"></ul></div>
 <div class="players" hidden>
 <section><h2><span>P1</span> <strong id="char1"></strong> <small id="p1">You</small></h2></section>
@@ -120,6 +133,7 @@
 <script src="room.js"></script>
 <script src="tournament.js"></script>
 <script src="watch.js"></script>
+<script src="chat.js"></script>
 <script src="challenge.js"></script>
 <script src="find.js"></script>
 <script src="loader.js"></script>
