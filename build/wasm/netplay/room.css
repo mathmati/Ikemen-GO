@@ -30,3 +30,11 @@ button:disabled,select:disabled{opacity:.55;cursor:default}
  #overlay>main{padding:12px 0}
  #host-settings summary{padding:9px 10px}
 }
+
+dialog{width:min(410px,96vw);max-height:96dvh;padding:14px;text-align:center;background:#101b2e;color:var(--ink);border:1px solid #42536c;border-radius:12px}
+dialog::backdrop{background:#040912dc}
+#invite-code{display:block;width:min(100%,50dvh);height:auto;margin:auto}
+#card-note{font:14px/1.4 system-ui;max-width:310px;margin:12px auto}
+#save-card,#share-card{background:var(--p2);color:#07111c}
+#copied:not(:empty){position:fixed;top:60px;right:16px;background:#17273d;padding:8px;z-index:2}
+@media(max-width:400px){header b{font-size:19px}header button{padding:8px}dialog button{padding:8px 10px}}

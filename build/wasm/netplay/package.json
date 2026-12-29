@@ -1,0 +1,7 @@
+{
+  "name": "ikemen-invite-assets",
+  "private": true,
+  "dependencies": {
+    "qrcode-generator": "1.4.4"
+  }
+}

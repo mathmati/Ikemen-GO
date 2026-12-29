@@ -9,6 +9,17 @@ source = Path(__file__).resolve().parent
 
 
 def prepare(game):
+    qr = source / "node_modules/qrcode-generator/qrcode.js"
+    if not qr.is_file():
+        raise ValueError("Run npm ci --ignore-scripts in build/wasm/netplay first")
+    (game / "invite-card.js").write_bytes(qr.read_bytes() + b"\n" + (source / "invite-card.js").read_bytes())
+    icon = source.parents[2] / "external/icons/icon-src/Cylia/ikemen.svg"
+    (game / "ikemen.svg").write_bytes(icon.read_bytes())
+    licence = game / "LICENCE.txt"
+    marker = b"QR Code Generator for JavaScript"
+    if licence.exists() and marker not in licence.read_bytes():
+        with licence.open("ab") as out:
+            out.write(b"\n" + marker + b"\nCopyright (c) 2009 Kazuhiko Arase\nMIT License (above)\n")
     wasm = (game / "ikemen.wasm").read_bytes()
     if not wasm.startswith(b"\0asm\x01\0\0\0"):
         raise ValueError("Expected a WebAssembly module")

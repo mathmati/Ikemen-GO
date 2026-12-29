@@ -14,7 +14,7 @@
 <body>
 <div id="stage"><canvas id="ikemen-canvas" width="640" height="480" aria-label="Quick VS match"></canvas></div>
 <div id="overlay">
-<header><b><i>IKEMEN</i> <em>GO</em></b><span><span id="copied" role="status"></span><button id="copy">Copy invite</button></span></header>
+<header><b><i>IKEMEN</i> <em>GO</em></b><span><span id="copied" role="status"></span><button id="copy">Copy invite</button> <button id="qr" aria-label="Show invite QR code">QR</button></span></header>
 <main>
 <p class="tag" id="tag">Private room &nbsp; / &nbsp; Quick match</p>
 <h1 id="heading">Fight <i>room</i></h1>
@@ -83,6 +83,12 @@
 </aside>
 <script src="wasm_exec.js"></script>
 <script src="fs-shim.js"></script>
+<dialog id="invite-card" aria-label="Invite a player">
+<canvas id="invite-code" aria-label="Private room invitation QR code"></canvas>
+<p id="card-note" role="status"></p>
+<button id="save-card">Save PNG</button> <button id="share-card">Share</button> <button id="dismiss-card">Close</button>
+</dialog>
+<script src="invite-card.js"></script>
 <script src="bridge.js"></script>
 <script src="room.js"></script>
 <script src="challenge.js"></script>
