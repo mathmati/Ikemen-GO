@@ -241,6 +241,12 @@ func (s *playtest) room(w http.ResponseWriter, r *http.Request, v *viewer) {
 		websocket.Handler(func(c *websocket.Conn) { p.stream.attach(c, seat) }).ServeHTTP(w, r)
 		return
 	}
+	if p.stream.requiresRelay.Load() && r.URL.Path != "/lobby/delete" {
+		s.mu.Unlock()
+		w.Header().Set("X-Ikemen-Relay", "1")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	// Serialize guest assignment until GGPO confirms that the host exists.
 	if r.URL.Path == "/lobby/join" {
 		defer s.mu.Unlock()

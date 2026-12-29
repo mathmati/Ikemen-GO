@@ -39,6 +39,7 @@ window.__ikemenLobby = async function (setStatus) {
 		if (body !== undefined) Object.assign(options, {method: "POST", body});
 		for (;;) {
 			const response = await fetch(path, options);
+			if (online && response.headers.get("X-Ikemen-Relay") === "1") throw Error("The other player needs the relay");
 			if (response.ok) return response.text();
 			if (!paired && response.status === 404 && path.startsWith("/lobby/join?")) {
 				throw Error("No room found for these game files. Check the room code and load the same game as the host.");

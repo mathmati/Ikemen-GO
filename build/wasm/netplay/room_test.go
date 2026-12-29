@@ -3,6 +3,7 @@
 package main
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -93,4 +94,34 @@ func TestLoadBeforeReady(t *testing.T) {
 	if !r.duel.started {
 		t.Fatal("both ready")
 	}
+}
+
+func TestRelayHintIsPrivateToOneMatch(t *testing.T) {
+	s, players := testRoom(4)
+	for i, name := range []string{"one", "two"} {
+		p := newPair("game", time.Now())
+		p.members = [2]*viewer{players[2*i], players[2*i+1]}
+		p.duel.started = true
+		p.signal = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		})
+		s.rooms[name] = p
+	}
+	check := func(player int, path string, code int, hint string) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		s.room(w, httptest.NewRequest("GET", path, nil), players[player])
+		if w.Code != code || w.Header().Get("X-Ikemen-Relay") != hint {
+			t.Fatalf("player %d at %s got %d and hint %q", player, path, w.Code, w.Header().Get("X-Ikemen-Relay"))
+		}
+	}
+	const offer = "/offer/get?lobby_id=one-game&player_id=1"
+	check(0, offer, http.StatusOK, "")
+	s.rooms["one"].stream.requiresRelay.Store(true)
+	check(0, offer, http.StatusNoContent, "1")
+	check(1, "/answer/get?lobby_id=one-game&player_id=1", http.StatusNoContent, "1")
+	check(0, "/lobby/delete?id=one-game", http.StatusOK, "")
+	check(1, offer, http.StatusNotFound, "")
+	check(2, offer, http.StatusNotFound, "")
+	check(2, "/offer/get?lobby_id=two-game&player_id=1", http.StatusOK, "")
 }

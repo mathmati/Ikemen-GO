@@ -4,6 +4,7 @@ package main
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/net/websocket"
@@ -18,6 +19,8 @@ type bridge struct {
 	start [2]chan struct{}
 	done  chan struct{}
 	once  sync.Once
+
+	requiresRelay atomic.Bool
 }
 
 func newBridge() *bridge {
@@ -57,6 +60,11 @@ func (b *bridge) attach(c *websocket.Conn, side int) {
 	var choice string
 	if err := websocket.Message.Receive(c, &choice); err != nil || (choice != "direct" && choice != "relay") {
 		return
+	}
+	// One relay vote settles the transport while the peer may still be
+	// polling for an offer or answer that will never arrive.
+	if choice == "relay" {
+		b.requiresRelay.Store(true)
 	}
 	b.votes[side] <- choice
 	select {

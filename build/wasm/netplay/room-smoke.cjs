@@ -109,6 +109,11 @@ async function run() {
 	await guest.tap("#register");
 	await owner.click("#start");
 	await owner.click("#ready");
+	// One failed WebRTC setup should release the peer from signalling.
+	let relayHint=false;
+	if (relay) owner.on("response",r=>{
+		if (r.headers()["x-ikemen-relay"]==="1") relayHint=true;
+	});
 	await guest.tap("#ready");
 	await Promise.all([owner,guest].map(async p=>{
 		await p.waitForSelector("#match-load");
@@ -125,7 +130,10 @@ async function run() {
 	await watcher.fill("#room-text","Good luck!");
 	await watcher.click("#send-room");
 	await watcher.waitForSelector("#room-lines li");
-	if (relay) assert.equal(await owner.getAttribute("body","data-transport"),"relay");
+	if (relay) {
+		assert(relayHint,"The other player waited for the WebRTC timeout");
+		assert.equal(await owner.getAttribute("body","data-transport"),"relay");
+	}
 
 	await owner.keyboard.down("ArrowRight");
 	await owner.waitForTimeout(1250);
