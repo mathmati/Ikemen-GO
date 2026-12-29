@@ -207,6 +207,9 @@ async function run() {
 		assert.match(await p.locator("#room-lines li").last().textContent(),/Good luck!/);
 	}));
 	await watcher.waitForSelector("#spectator",{state:"hidden"});
+	// The video socket can close before the spectator's next room poll.
+	// Wait for the score to arrive, then still check for duplicate results.
+	await watcher.waitForFunction(()=>roomUI.state.Tournament?.Results?.length>0,null,{timeout:10000});
 	assert.equal(await watcher.evaluate(()=>roomUI.state.Tournament.Results.length),1);
 	assert.deepEqual(errors,[]);
 	console.log("PASS player invite, tournament, spectator, room chat, both reports and lobby return");
