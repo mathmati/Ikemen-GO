@@ -448,6 +448,12 @@ Enter to stop. The game runs on a random loopback port in both modes.
 Use a fresh build directory for this host. The packaging script adds the
 engine size and checksum to the loader. Run it again after rebuilding.
 
+During a match, choose **Fullscreen** to use the whole display where
+supported. The game keeps its 4:3 proportions. Wide screens use the
+side margins for controls. On a 4:3 fullscreen view, move the pointer
+or tap above the pads to bring back the controls. Use the gamepad
+button to hide or show touch controls.
+
 For a portable Windows host, put `build/wasm/netplay/Host.cmd` at the
 top of an empty directory, alongside `Add content.cmd` and `Choose-Zips.ps1`. Put `invite.exe` in `bin/` and only the
 following prepared files in `game/`. Keep saves and launcher state out

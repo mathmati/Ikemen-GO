@@ -144,10 +144,57 @@ window.__ikemenTabs = (() => {
 			$("text").value = "";
 		};
 	}
+	// Leave the game surface alone. Only the CSS size changes on rotation,
+	// browser zoom or switching screens.
+	const expand = $("expand");
+	const screen = matchMedia("(display-mode: fullscreen)");
+	let idle;
+	function showTools() {
+		if (!document.body.classList.contains("playing")) return;
+		document.body.classList.remove("quiet");
+		clearTimeout(idle);
+		if (document.body.classList.contains("immersive")) {
+			idle = setTimeout(() => document.body.classList.add("quiet"), 1700);
+		}
+	}
+	function display() {
+		const active = !!document.fullscreenElement;
+		expand.hidden = !document.fullscreenEnabled && !active;
+		expand.title = active ? "Exit fullscreen" : "Fullscreen";
+		expand.setAttribute("aria-label", expand.title);
+		expand.setAttribute("aria-pressed", String(active));
+		document.body.classList.toggle("immersive", active || screen.matches);
+		showTools();
+	}
+	expand.onclick = async () => {
+		await window.__ikemenToggleFullscreen();
+		expand.blur();
+		display();
+	};
+	document.addEventListener("fullscreenchange", display);
+	screen.addEventListener("change", display);
+	window.addEventListener("resize", display);
+	window.addEventListener("pointermove", e => {
+		if (e.pointerType === "mouse") showTools();
+	});
+	window.addEventListener("pointerdown", e => {
+		if (!e.target.closest(".itc-pad")) showTools();
+	});
+	window.addEventListener("keydown", e => {
+		if (e.key === "Tab") showTools();
+	});
 	function playing() {
 		window.roomUI.finishLoading();
 		hud.hidden = false;
 		document.body.classList.add("playing");
+		const leave = $("leave");
+		if (leave) {
+			leave.removeAttribute("style");
+			leave.textContent = "Leave";
+			leave.setAttribute("aria-label", "Leave match");
+			$("match-tools").append(leave);
+		}
+		display();
 		window.dispatchEvent(new Event("room-playing"));
 		$("chat").hidden = channel?.readyState !== "open";
 	}
@@ -156,7 +203,8 @@ window.__ikemenTabs = (() => {
 		window.dispatchEvent(new Event("room-end"));
 		channel?.close();
 		hud.hidden = $("messages").hidden = $("chat").hidden = true;
-		document.body.classList.remove("playing");
+		clearTimeout(idle);
+		document.body.classList.remove("playing", "quiet");
 		$("leave")?.remove();
 		$("progress-track").hidden = true;
 		controls("home");

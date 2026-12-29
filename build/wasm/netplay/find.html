@@ -114,8 +114,17 @@
 <a href="./find.html" id="cancel-load">Return to lobby</a>
 </div>
 </div>
+<div id="match-tools" role="group" aria-label="Match controls">
 <div class="hud" hidden><b id="side"></b><output id="stats"></output></div>
+<button id="expand" type="button" aria-label="Fullscreen" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path class="enter" d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
+<path class="exit" d="M3 9H9V3 M15 3V9H21 M21 15H15V21 M9 21V15H3"/>
+</svg>
+</button>
+<button id="chat" hidden aria-expanded="false" aria-controls="messages">Chat</button>
 <button id="standby" type="button" title="Stop accepting opponents" hidden>Hosting · Stop</button>
+</div>
 <div id="challenger" role="dialog" aria-modal="true" aria-labelledby="alert-title" hidden>
 <div class="announcement">
 <b>PLAYER 2 &nbsp; / &nbsp; <span id="seconds">15s</span></b>
@@ -124,7 +133,6 @@
 <div class="actions"><button class="action" id="accept">Fight now</button><button id="decline">Keep practising</button></div>
 </div>
 </div>
-<button id="chat" hidden aria-expanded="false" aria-controls="messages">Chat</button>
 <aside id="messages" aria-label="Match chat" hidden>
 <div class="bar"><strong>Match chat</strong><button id="mute" aria-pressed="false">Mute</button><button id="close" aria-label="Close chat">×</button></div>
 <ol id="lines" role="log" aria-label="Messages"></ol>
