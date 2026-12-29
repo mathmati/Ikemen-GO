@@ -37,11 +37,13 @@ type tournament struct {
 	game, live   string
 }
 
-// Rotate all but the first seed. Zero is a bye in odd-sized fields.
+// Rotate around a fixed position. Zero represents a bye.
 func roundRobin(ids []int) []fixture {
 	ring := slices.Clone(ids)
 	if len(ring)%2 != 0 {
-		ring = append(ring, 0)
+		// Fix the bye in place so each real player spends equal time on
+		// both sides as the other positions rotate.
+		ring = append([]int{0}, ring...)
 	}
 	var games []fixture
 	for r := 1; r < len(ring); r++ {

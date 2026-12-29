@@ -163,3 +163,19 @@ func TestEntryRules(t *testing.T) {
 		t.Fatal("mismatch")
 	}
 }
+
+func TestLeagueSides(t *testing.T) {
+	for n := 2; n <= 8; n++ {
+		entries := []int{8, 3, 5, 1, 2, 10, 4, 7}[:n]
+		balance := map[int]int{}
+		for _, g := range roundRobin(entries) {
+			balance[g.P1]++
+			balance[g.P2]--
+		}
+		for _, id := range entries {
+			if d := balance[id]; d < -1 || d > 1 {
+				t.Errorf("%d entries, player %d has %d extra games on one side", n, id, d)
+			}
+		}
+	}
+}
