@@ -58,9 +58,24 @@ func (s *playtest) defaults() rules {
 
 func label(id int) string { return fmt.Sprintf("Fighter %d", id) }
 
+func (s *playtest) available(v *viewer, name string) bool {
+	for _, other := range s.sessions {
+		if other != v && strings.EqualFold(name, other.name) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *playtest) initialize(v *viewer) {
 	if v.name == "" {
-		v.name = label(v.stats.Player)
+		for id := v.stats.Player; ; id++ {
+			name := label(id)
+			if s.available(v, name) {
+				v.name = name
+				break
+			}
+		}
 		v.fighter = s.assets.Fighters[0].ID
 	}
 	if s.rules.Stage == "" {
@@ -106,10 +121,8 @@ func (s *playtest) change(v *viewer, a action, now time.Time) error {
 		if !safeText(name, 20) || !hasAsset(s.assets.Fighters, a.Fighter) {
 			return errors.New("Choose a valid fighter and a name up to 20 characters")
 		}
-		for _, other := range s.sessions {
-			if other != v && strings.EqualFold(name, other.name) {
-				return errors.New("That name is in use")
-			}
+		if !s.available(v, name) {
+			return errors.New("That name is in use")
 		}
 		v.share = a.Share
 		v.name, v.fighter, v.game = name, a.Fighter, a.Game

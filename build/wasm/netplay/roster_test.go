@@ -38,7 +38,7 @@ func TestRoster(t *testing.T) {
 		files map[string]string
 		valid bool
 	}{
-		{"folder", map[string]string{"extra/extra.def": "[Info]\nName = Guest\n[Files]\nsprite=a.sff\nanim=a.air", "extra/a.sff": "a", "extra/a.air": "b"}, true},
+		{"folder", map[string]string{"extra/extra.def": "[Info]\nName = Guest\n[Files]\nsprite=a.sff\nanim=a.air", "extra/a.sff": "a", "extra/a.air": "b", "extra/note.txt": "private", "misc/misc.sff": "private", "extra/license.txt": "credit"}, true},
 		{"bare", map[string]string{"extra.def": "[Files]\nsprite=a.sff\nanim=a.air", "a.sff": "a", "a.air": "b"}, true},
 		{"stage", map[string]string{"stages/y.def": "[BGDef]\nspr = stages/y.sff", "stages/y.sff": "s", "save/personal.sff": "private", "external/script/main.lua": "private"}, true},
 		{"duplicate", map[string]string{"chars/kfm/kfm.def": "x"}, false},
@@ -72,10 +72,20 @@ func TestRoster(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			credited := false
 			for _, item := range z.File {
+				if item.Name == "chars/extra/license.txt" {
+					credited = true
+				}
+				if item.Name == "chars/extra/note.txt" || item.Name == "chars/misc/misc.sff" {
+					t.Fatal("unrelated file")
+				}
 				if item.Name == "save/personal.sff" || item.Name == "external/script/main.lua" {
 					t.Fatal("leaked file")
 				}
+			}
+			if tc.name == "folder" && !credited {
+				t.Fatal("missing licence")
 			}
 			w := httptest.NewRecorder()
 			req := httptest.NewRequest("GET", "/content.zip", nil)

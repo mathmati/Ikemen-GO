@@ -41,6 +41,7 @@
 		const t=s.Tournament;
 		const turn=t?.Turn;
 		document.body.classList.toggle("tournament",!!t);
+		$("tag").textContent=t?"Private room  /  Tournament":"Private room  /  Quick match";
 		$("new-cup").hidden=!s.Host || !!t;
 		$("cup").hidden=!t;
 		$("host-settings").hidden=!s.Host || (!!t && t.Phase!=="signup");

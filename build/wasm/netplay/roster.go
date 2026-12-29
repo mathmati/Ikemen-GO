@@ -45,7 +45,10 @@ func (r *roster) serve(w http.ResponseWriter, req *http.Request) {
 }
 
 var assetID = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_ .-]{0,79}$`)
-var resourceExt = regexp.MustCompile(`(?i)^\.(def|sff|snd|air|cmd|cns|const|st|zss|dat|act|pal|glb|gltf|bin|png|jpg|jpeg|pcx|anim|fnt|ttf|txt)$`)
+var resourceExt = regexp.MustCompile(`(?i)^\.(def|sff|snd|air|cmd|cns|const|st|zss|dat|act|pal|glb|gltf|bin|png|jpg|jpeg|pcx|anim|fnt|ttf)$`)
+
+// Preserve redistribution notices while excluding personal notes in add-ons.
+var creditFile = regexp.MustCompile(`(?i)^(licen[cs]es?|copying|credits?|readme|notices?)(\.txt|\.md)?$`)
 
 func fields(f *zip.File) (map[string]string, error) {
 	if f.UncompressedSize64 > 2<<20 {
@@ -138,9 +141,12 @@ func addPack(w *zip.Writer, src string, seen map[string]bool, budget *uint64) er
 		if f.FileInfo().IsDir() {
 			continue
 		}
+		if prefix == "chars/" && !strings.HasPrefix(f.Name, folder+"/") {
+			continue
+		}
 		n := prefix + f.Name
 		parts := strings.Split(n, "/")
-		if !resourceExt.MatchString(path.Ext(n)) || !((len(parts) >= 3 && parts[0] == "chars" && assetID.MatchString(parts[1])) || (len(parts) >= 2 && parts[0] == "stages")) {
+		if (!resourceExt.MatchString(path.Ext(n)) && !creditFile.MatchString(path.Base(n))) || !((len(parts) >= 3 && parts[0] == "chars" && assetID.MatchString(parts[1])) || (len(parts) >= 2 && parts[0] == "stages")) {
 			continue
 		}
 		for _, part := range parts {
@@ -201,7 +207,7 @@ func inspectPack(z *zip.Reader, custom map[string]bool) (catalog, error) {
 			return cat, err
 		}
 		label := info["name"]
-		if label == "" || len(label) > 80 || strings.IndexFunc(label, func(r rune) bool { return r < 32 }) >= 0 {
+		if label == "" || len(label) > 80 || !safeText(label, 80) {
 			label = id
 		}
 		if char && label == "Kung Fu Man" && id == "kfm_zss" {

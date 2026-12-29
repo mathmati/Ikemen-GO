@@ -58,3 +58,12 @@ func TestRoomSetup(t *testing.T) {
 		t.Fatal("conflicting names")
 	}
 }
+
+func TestUniqueGuest(t *testing.T) {
+	s, p := testRoom(3)
+	p[0].name, p[1].name, p[2].name = "Fighter 3", "fighter 4", ""
+	s.initialize(p[2])
+	if p[2].name != "Fighter 5" {
+		t.Fatal("duplicate default name")
+	}
+}

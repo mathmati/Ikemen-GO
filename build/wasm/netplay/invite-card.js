@@ -60,7 +60,8 @@ async function drawInvite(canvas, address) {
 	ctx.textAlign = "center";
 	ctx.fillStyle = teal;
 	ctx.font = "bold 46px Arial, sans-serif";
-	ctx.fillText("SCAN TO JOIN  /  PRIVATE ROOM", side/2, side+255);
+	const local = new URL(address).hostname === "127.0.0.1";
+	ctx.fillText(local ? "THIS PC ONLY  /  LOCAL TEST" : "SCAN TO JOIN  /  PRIVATE ROOM", side/2, side+255);
 	ctx.fillStyle = "#c2cbdd";
 	ctx.font = "24px Arial, sans-serif";
 	ctx.fillText("Ikemen GO icon by Cylia Margatroid  ·  creativecommons.org/licenses/by/3.0", side/2, side+302);
