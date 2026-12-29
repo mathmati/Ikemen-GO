@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -40,7 +41,7 @@ func connector() string {
 }
 
 // Wait for registration as well as the hostname. Never print connector logs.
-func quickTunnel(ctx context.Context, stop context.CancelFunc, local string) (string, error) {
+func quickTunnel(ctx context.Context, stop context.CancelFunc, children *sync.WaitGroup, local string) (string, error) {
 	path := connector()
 	if path == "" {
 		return "", errors.New("install cloudflared from Cloudflare and restart the host, or choose 1")
@@ -61,7 +62,9 @@ func quickTunnel(ctx context.Context, stop context.CancelFunc, local string) (st
 		return "", err
 	}
 	ready := make(chan string, 1)
+	children.Add(1)
 	go func() {
+		defer children.Done()
 		s := bufio.NewScanner(log)
 		var origin string
 		var registered, sent bool
@@ -75,7 +78,7 @@ func quickTunnel(ctx context.Context, stop context.CancelFunc, local string) (st
 			if strings.Contains(s.Text(), "Registered tunnel connection") {
 				registered = true
 			}
-			if !sent && registered && origin != "" {
+			if registered && origin != "" {
 				sent = true
 				ready <- origin
 			}
@@ -140,6 +143,9 @@ func interactiveHost(ln net.Listener, origin, version string) error {
 	ctx, interrupt := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer interrupt()
 	ctx, stop := context.WithTimeout(ctx, lifetime)
+	// Let CommandContext close and reap the connector before the host exits.
+	var children sync.WaitGroup
+	defer children.Wait()
 	defer stop()
 	go func() {
 		in.Scan()
@@ -165,7 +171,7 @@ func interactiveHost(ln net.Listener, origin, version string) error {
 	if choice == "2" {
 		fmt.Println("Starting a temporary connection. Press Enter to stop.")
 		var err error
-		origin, err = quickTunnel(ctx, stop, origin)
+		origin, err = quickTunnel(ctx, stop, &children, origin)
 		if err != nil {
 			return err
 		}
